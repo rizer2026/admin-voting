@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Sheet - Quản lý Kho Mail & Mã RIZER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --grid: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1e3a8a;
+      --primary-soft: #eff6ff;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --success: #15803d;
+      --success-soft: #f0fdf4;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px 12px 56px; }
+    .wrap { max-width: 1260px; margin: 0 auto; }
+    .hidden { display: none !important; }
+    .card { background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .login-card { max-width: 400px; margin: 64px auto; padding: 24px; }
+    h1 { font-size: 1.15rem; font-weight: 800; color: var(--primary); }
+    h2 { font-size: 0.95rem; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+    .muted { color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    label { display: block; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px; color: var(--muted); }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 7px;
+      font-size: 0.86rem; font-weight: 600; color: var(--text); background: #fff;
+    }
+    textarea { min-height: 112px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    button {
+      border: 1.5px solid var(--primary); background: var(--primary-soft); color: var(--primary);
+      font-weight: 700; font-size: 0.82rem; padding: 7px 11px; border-radius: 7px; cursor: pointer;
+    }
+    button.primary { background: var(--primary); color: #fff; }
+    button.danger { border-color: #fca5a5; background: var(--danger-soft); color: var(--danger); }
+    button.success { border-color: #86efac; background: var(--success-soft); color: var(--success); }
+    button.warn { border-color: #fcd34d; background: var(--warn-soft); color: var(--warn); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .stat { background: #fff; border: 1.5px solid var(--border); border-radius: 9px; padding: 10px 12px; }
+    .stat .k { font-size: 0.76rem; color: var(--muted); font-weight: 700; }
+    .stat .v { font-size: 1.12rem; font-weight: 800; color: var(--primary); margin-top: 2px; }
+    .stat .sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 8px; }
+    .table-wrap { width: 100%; overflow: auto; max-height: 60vh; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    th, td { padding: 5px 7px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); text-align: left; vertical-align: middle; }
+    th { position: sticky; top: 0; z-index: 2; background: #e2e8f0; color: var(--primary); font-weight: 800; white-space: nowrap; }
+    tr.dirty td { background: #fffbeb; }
+    .cell-input {
+      width: 100%; min-width: 115px; padding: 4px 6px; border: 1px solid transparent;
+      border-radius: 4px; background: transparent; font-size: 0.8rem; font-weight: 600;
+    }
+    .cell-input:focus { border-color: var(--primary); background: #fff; outline: none; }
+    .cell-input.dirty { border-color: #f59e0b; background: #fef3c7; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
+    .b-available { background: var(--success-soft); color: var(--success); }
+    .b-assigned { background: var(--primary-soft); color: var(--primary); }
+    .b-error, .b-blocked { background: var(--danger-soft); color: var(--danger); }
+    .b-ok { background: var(--success-soft); color: var(--success); }
+    .msg { margin-top: 8px; padding: 8px 11px; border-radius: 7px; font-size: 0.82rem; font-weight: 700; display: none; }
+    .msg.show { display: block; }
+    .msg.err { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+    .msg.ok { background: var(--success-soft); color: var(--success); border: 1px solid #bbf7d0; }
+    .dirty-pill { background: var(--warn-soft); color: var(--warn); border: 1px solid #fcd34d; padding: 4px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
+    .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .progress { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 6px; display: none; }
+    .progress.show { display: block; }
+    .progress > div { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s ease; }
+    @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card login-card" id="loginBox">
+      <h1>Admin Sheet RIZER</h1>
+      <p class="muted" style="margin:6px 0 14px;">Đăng nhập tài khoản Supabase Auth (cần quyền trong <code>admin_profiles</code>).</p>
+      <div style="margin-bottom:10px;">
+        <label for="admEmail">Email</label>
+        <input type="email" id="admEmail" autocomplete="username" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label for="admPass">Mật khẩu</label>
+        <input type="password" id="admPass" autocomplete="current-password" />
+      </div>
+      <button class="primary" style="width:100%;" id="btnLogin" onclick="loginAdmin()">Đăng nhập</button>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+
+    <div id="dashBox" class="hidden">
+      <div class="top-bar">
+        <div>
+          <h1>Admin Sheet RIZER</h1>
+          <div class="muted" id="admInfo"></div>
+        </div>
+        <div class="actions">
+          <span class="dirty-pill" id="dirtySummary">0 ô chưa lưu</span>
+          <button onclick="reloadAll()">Tải lại tất cả</button>
+          <button class="success" onclick="exportAssignedCsv()">Xuất CSV mail đã phát</button>
+          <button class="danger" onclick="logoutAdmin()">Đăng xuất</button>
+        </div>
+      </div>
+
+      <div class="stats" id="statsGrid"></div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-panel="mails" onclick="switchPanel('mails')">Kho Mail</button>
+        <button class="tab-btn" data-panel="codes" onclick="switchPanel('codes')">Mã 4 Số (24h / VV)</button>
+        <button class="tab-btn" data-panel="errors" onclick="switchPanel('errors')">Xử Lý Lỗi</button>
+      </div>
+
+      <!-- TAB 1: KHO MAIL -->
+      <div id="panel-mails">
+        <div class="card">
+          <h2>Nạp Mail Hàng Loạt (hỗ trợ 5k–10k+ mail, dán từ Sheet hoặc chọn .txt/.csv)</h2>
+          <div class="row">
+            <div>
+              <label for="impPool">Loại kho</label>
+              <select id="impPool">
+                <option value="Mail 24h">Mail 24h</option>
+                <option value="Mail 1 lần">Mail 1 lần</option>
+                <option value="Mail VV (grp vote)">Mail VV (grp vote)</option>
+                <option value="Mail 7 ngày (grp vote)">Mail 7 ngày (grp vote)</option>
+              </select>
+            </div>
+            <div>
+              <label for="impFile">Hoặc chọn file .txt / .csv</label>
+              <input type="file" id="impFile" accept=".txt,.csv" onchange="loadImportFile(event)" />
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:6px;">
+              <button class="primary" id="btnImport" onclick="importMailsChunked()">Nạp theo lô (800/lần)</button>
+            </div>
+          </div>
+          <textarea id="impLines" oninput="previewImport()" placeholder="user1@gmail.com | pass123&#10;user2@gmail.com	pass456"></textarea>
+          <div class="progress" id="impProgress"><div id="impBar"></div></div>
+          <div class="muted" id="impPreview" style="margin-top:6px;">Chưa có dữ liệu nạp.</div>
+          <div class="msg" id="impMsg"></div>
+        </div>
+
+        <div class="card">
+          <h2>Bảng Kho Mail (sửa pass trực tiếp, phân trang server)</h2>
+          <div class="row">
+            <div>
+              <label for="fltPool">Kho</label>
+              <select id="fltPool" onchange="mailPage=0;loadMails()">
+                <option value="">Tất cả</option>
+                <option value="Mail 24h">Mail 24h</option>
+                <option value="Mail 1 lần">Mail 1 lần</option>
+                <option value="Mail VV (grp vote)">Mail VV (grp vote)</option>
+                <option value="Mail 7 ngày (grp vote)">Mail 7 ngày (grp vote)</option>
+              </select>
+            </div>
+            <div>
+              <label for="fltStatus">Trạng thái</label>
+              <select id="fltStatus" onchange="mailPage=0;loadMails()">
+                <option value="">Tất cả</option>
+                <option value="available">available</option>
+                <option value="assigned">assigned</option>
+                <option value="error">error</option>
+              </select>
+            </div>
+            <div>
+              <label for="fltSearch">Tìm email / mã nhận</label>
+              <input type="text" id="fltSearch" placeholder="vd: 1234 hoặc @gmail" oninput="debouncedLoadMails()" />
+            </div>
+          </div>
+          <div class="actions" style="margin-bottom:8px;">
+            <button class="primary" onclick="saveDirtyMails()">Lưu pass đã sửa</button>
+            <button onclick="bulkMailStatus('available')">Trả kho mục chọn</button>
+            <button class="danger" onclick="bulkMailStatus('error')">Đánh dấu error</button>
+            <button class="danger" onclick="deleteSelectedMails()">Xóa mục chọn</button>
+            <span class="muted" id="mailCountLabel"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:32px;"><input type="checkbox" id="chkAllMails" onchange="toggleAllMails(this.checked)" /></th>
+                  <th>Kho</th>
+                  <th>Email</th>
+                  <th>Password</th>
+                  <th>Trạng thái</th>
+                  <th>Mã nhận</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="mailsBody"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span class="muted" id="mailPagerInfo">Trang 1</span>
+            <div class="actions">
+              <button onclick="prevMailPage()">Trước</button>
+              <button onclick="nextMailPage()">Sau</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: MÃ 4 SỐ -->
+      <div id="panel-codes" class="hidden">
+        <div class="card">
+          <div class="top-bar">
+            <div class="actions">
+              <button class="tab-btn active" id="sub24h" onclick="switchCodeRole('24h')">Tab 24h / 1 lần</button>
+              <button class="tab-btn" id="subVv" onclick="switchCodeRole('vv')">Tab VV (group vote)</button>
+            </div>
+            <div class="actions">
+              <button onclick="genCodes(100)">+100 mã</button>
+              <button class="primary" onclick="genCodes(500)">+500 mã</button>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="codeSearch">Tìm mã / tên người đăng ký / Zalo</label>
+              <input type="text" id="codeSearch" placeholder="Nhập để lọc..." oninput="codePage=1;renderCodes()" />
+            </div>
+            <div>
+              <label for="codeFilter">Trạng thái</label>
+              <select id="codeFilter" onchange="codePage=1;renderCodes()">
+                <option value="all">Tất cả</option>
+                <option value="used">Đã đăng ký / đã lấy mail</option>
+                <option value="blocked">Đang bị block</option>
+                <option value="free">Chưa dùng</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions" style="margin-bottom:8px;">
+            <button class="primary" onclick="saveDirtyCodes()">Lưu tất cả tên/Zalo/ghi chú đã sửa</button>
+            <button class="danger" onclick="bulkCodeBlock(true)">Block mục chọn</button>
+            <button class="success" onclick="bulkCodeBlock(false)">Mở block mục chọn</button>
+            <button class="warn" onclick="bulkResetFail()">Reset sai mục chọn</button>
+          </div>
+          <div class="msg" id="codeMsg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:32px;"><input type="checkbox" id="chkAllCodes" onchange="toggleAllCodes(this.checked)" /></th>
+                  <th>Mã</th>
+                  <th>Tên người đăng ký</th>
+                  <th>Zalo</th>
+                  <th>Ghi chú</th>
+                  <th>Đã lấy</th>
+                  <th>Sai</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="codesBody"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span class="muted" id="codePagerInfo"></span>
+            <div class="actions">
+              <button onclick="prevCodePage()">Trước</button>
+              <button onclick="nextCodePage()">Sau</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: XỬ LÝ LỖI -->
+      <div id="panel-errors" class="hidden">
+        <div class="card">
+          <h2>Phiếu Báo Lỗi Từ Fan</h2>
+          <div class="actions" style="margin-bottom:10px;">
+            <select id="errFilter" style="max-width:220px;" onchange="loadErrors()">
+              <option value="open">Chưa xử lý</option>
+              <option value="all">Tất cả</option>
+            </select>
+          </div>
+          <div class="msg" id="errMsg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Mã</th>
+                  <th>Kho</th>
+                  <th>Lý do</th>
+                  <th>Danh sách mail</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="errorsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://kkgtjxbhhklcihkfcjun.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrZ3RqeGJoaGtsY2loa2ZjanVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1OTU5ODIsImV4cCI6MjExNDE3MTk4Mn0.YSw2FtMA_UfLm7ig0hpjs-pdj3wNSc1Izp3U7ev0QR0';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const POOLS = ['Mail 24h', 'Mail 1 lần', 'Mail VV (grp vote)', 'Mail 7 ngày (grp vote)'];
+    const MAIL_PAGE_SIZE = 150;
+    const CODE_PAGE_SIZE = 100;
+    const IMPORT_CHUNK = 800;
+
+    let mailPage = 0;
+    let mailTotalCount = 0;
+    let mailSearchTimer = null;
+    let dirtyMails = new Map(); // id -> password
+
+    let currentCodeRole = '24h';
+    let codePage = 1;
+    let allCodes = [];
+    let assignedCountByCode = {};
+    let dirtyCodes = new Map(); // code -> { thread_name, zalo, note }
+
+    function showMsg(id, ok, text) {
+      const el = document.getElementById(id);
+      el.className = 'msg show ' + (ok ? 'ok' : 'err');
+      el.textContent = text;
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function updateDirtySummary() {
+      const n = dirtyMails.size + dirtyCodes.size;
+      document.getElementById('dirtySummary').textContent = `${n} dòng/ô chưa lưu`;
+    }
+
+    window.loginAdmin = async function() {
+      const email = document.getElementById('admEmail').value.trim();
+      const password = document.getElementById('admPass').value;
+      const btn = document.getElementById('btnLogin');
+      btn.disabled = true;
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      btn.disabled = false;
+      if (error) return showMsg('loginMsg', false, error.message);
+
+      const { data: prof, error: pErr } = await supabase
+        .from('admin_profiles').select('email, role').eq('user_id', data.user.id).single();
+      if (pErr || prof?.role !== 'admin') {
+        await supabase.auth.signOut();
+        return showMsg('loginMsg', false, 'Tài khoản này chưa được cấp quyền admin.');
+      }
+      document.getElementById('admInfo').textContent = `Admin: ${prof.email}`;
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('dashBox').classList.remove('hidden');
+      await reloadAll();
+    };
+
+    window.logoutAdmin = async function() {
+      await supabase.auth.signOut();
+      location.reload();
+    };
+
+    window.switchPanel = function(name) {
+      document.querySelectorAll('.tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.panel === name));
+      ['mails', 'codes', 'errors'].forEach(p => {
+        document.getElementById('panel-' + p).classList.toggle('hidden', p !== name);
+      });
+    };
+
+    window.switchCodeRole = function(role) {
+      currentCodeRole = role;
+      codePage = 1;
+      document.getElementById('sub24h').classList.toggle('active', role === '24h');
+      document.getElementById('subVv').classList.toggle('active', role === 'vv');
+      renderCodes();
+    };
+
+    window.reloadAll = async function() {
+      if ((dirtyMails.size || dirtyCodes.size) && !confirm('Còn thay đổi chưa lưu, tải lại sẽ ghi đè ô đang sửa. Tiếp tục?')) return;
+      dirtyMails.clear();
+      dirtyCodes.clear();
+      updateDirtySummary();
+      await Promise.all([loadStats(), loadMails(), loadCodes(), loadErrors()]);
+    };
+
+    async function loadStats() {
+      const { data, error } = await supabase.rpc('get_mail_stats_summary');
+      if (error || !data) return;
+      document.getElementById('statsGrid').innerHTML = POOLS.map(p => {
+        const s = data[p] || { total: 0, available: 0, assigned: 0, error: 0 };
+        return `
+          <div class="stat">
+            <div class="k">${esc(p)}</div>
+            <div class="v">${s.available} <span class="muted" style="font-size:0.78rem;">/ ${s.total}</span></div>
+            <div class="sub">Đã phát: ${s.assigned} • Lỗi: ${s.error}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.loadImportFile = function(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('impLines').value = String(reader.result || '');
+        previewImport();
+      };
+      reader.readAsText(file);
+    };
+
+    window.previewImport = function() {
+      const lines = document.getElementById('impLines').value.split(/\r?\n/);
+      let valid = 0, invalid = 0;
+      const seen = new Set();
+      let dupInBatch = 0;
+      for (const raw of lines) {
+        const t = raw.trim();
+        if (!t) continue;
+        const parts = t.split(/\s*\|\s*|\s*:\s*|\t+/);
+        const email = (parts[0] || '').trim().toLowerCase();
+        const pass = (parts[1] || '').trim();
+        if (!email.includes('@') || !pass) { invalid++; continue; }
+        if (seen.has(email)) dupInBatch++;
+        seen.add(email);
+        valid++;
+      }
+      document.getElementById('impPreview').textContent =
+        `Hợp lệ: ${valid} dòng • Trùng trong lô: ${dupInBatch} • Sai định dạng: ${invalid}`;
+    };
+
+    window.importMailsChunked = async function() {
+      const pool = document.getElementById('impPool').value;
+      const rawLines = document.getElementById('impLines').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (!rawLines.length) return showMsg('impMsg', false, 'Chưa có dòng mail nào để nạp.');
+
+      const btn = document.getElementById('btnImport');
+      const prog = document.getElementById('impProgress');
+      const bar = document.getElementById('impBar');
+      btn.disabled = true;
+      prog.classList.add('show');
+      bar.style.width = '0%';
+
+      let totalIns = 0, totalSkip = 0;
+      for (let i = 0; i < rawLines.length; i += IMPORT_CHUNK) {
+        const chunk = rawLines.slice(i, i + IMPORT_CHUNK);
+        const { data, error } = await supabase.rpc('bulk_insert_mails', { p_pool: pool, p_lines: chunk });
+        if (error) {
+          btn.disabled = false;
+          return showMsg('impMsg', false, `Lỗi ở lô ${Math.floor(i / IMPORT_CHUNK) + 1}: ${error.message}`);
+        }
+        totalIns += data?.inserted || 0;
+        totalSkip += data?.skipped || 0;
+        bar.style.width = `${Math.min(100, Math.round(((i + chunk.length) / rawLines.length) * 100))}%`;
+      }
+
+      btn.disabled = false;
+      showMsg('impMsg', true, `Hoàn tất! Đã nạp ${totalIns} mail mới, bỏ qua ${totalSkip} dòng (trùng/sai định dạng).`);
+      document.getElementById('impLines').value = '';
+      document.getElementById('impFile').value = '';
+      previewImport();
+      await Promise.all([loadStats(), loadMails()]);
+    };
+
+    window.debouncedLoadMails = function() {
+      clearTimeout(mailSearchTimer);
+      mailSearchTimer = setTimeout(() => { mailPage = 0; loadMails(); }, 250);
+    };
+
+    window.loadMails = async function() {
+      const pool = document.getElementById('fltPool').value;
+      const status = document.getElementById('fltStatus').value;
+      const q = document.getElementById('fltSearch').value.trim().toLowerCase();
+
+      let query = supabase.from('mail_pools').select('*', { count: 'exact' }).order('id', { ascending: false });
+      if (pool) query = query.eq('pool_name', pool);
+      if (status) query = query.eq('status', status);
+      if (q) query = query.or(`email.ilike.%${q}%,assigned_code.ilike.%${q}%`);
+
+      const from = mailPage * MAIL_PAGE_SIZE;
+      const to = from + MAIL_PAGE_SIZE - 1;
+      const { data, count, error } = await query.range(from, to);
+      if (error) return;
+
+      mailTotalCount = count || 0;
+      const rows = data || [];
+      const totalPages = Math.max(1, Math.ceil(mailTotalCount / MAIL_PAGE_SIZE));
+      document.getElementById('mailCountLabel').textContent = `Tổng khớp: ${mailTotalCount}`;
+      document.getElementById('mailPagerInfo').textContent = `Trang ${mailPage + 1} / ${totalPages}`;
+
+      document.getElementById('mailsBody').innerHTML = rows.map(r => {
+        const isDirty = dirtyMails.has(r.id);
+        const pwVal = isDirty ? dirtyMails.get(r.id) : r.password;
+        return `
+          <tr class="${isDirty ? 'dirty' : ''}">
+            <td><input type="checkbox" class="chk-mail" value="${r.id}" /></td>
+            <td>${esc(r.pool_name)}</td>
+            <td>${esc(r.email)}</td>
+            <td><input class="cell-input ${isDirty ? 'dirty' : ''}" value="${esc(pwVal)}" oninput="markMailDirty(${r.id}, this, '${esc(r.password)}')" /></td>
+            <td><span class="badge b-${r.status}">${r.status}</span></td>
+            <td>${esc(r.assigned_code || '-')}</td>
+            <td class="actions">
+              <button onclick="setMailStatus(${r.id}, 'available')">Trả kho</button>
+              <button class="danger" onclick="setMailStatus(${r.id}, 'error')">Lỗi</button>
+              <button class="danger" onclick="deleteMail(${r.id})">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.prevMailPage = function() { if (mailPage > 0) { mailPage--; loadMails(); } };
+    window.nextMailPage = function() {
+      if ((mailPage + 1) * MAIL_PAGE_SIZE < mailTotalCount) { mailPage++; loadMails(); }
+    };
+
+    window.markMailDirty = function(id, el, orig) {
+      if (el.value !== orig) {
+        dirtyMails.set(id, el.value);
+        el.classList.add('dirty');
+        el.closest('tr')?.classList.add('dirty');
+      } else {
+        dirtyMails.delete(id);
+        el.classList.remove('dirty');
+        el.closest('tr')?.classList.remove('dirty');
+      }
+      updateDirtySummary();
+    };
+
+    window.saveDirtyMails = async function() {
+      if (!dirtyMails.size) return alert('Không có pass nào đang sửa.');
+      const entries = [...dirtyMails.entries()];
+      for (const [id, password] of entries) {
+        const { error } = await supabase.from('mail_pools').update({ password: password.trim() }).eq('id', id);
+        if (error) return alert(error.message);
+      }
+      dirtyMails.clear();
+      updateDirtySummary();
+      await loadMails();
+    };
+
+    function getSelectedMailIds() {
+      return [...document.querySelectorAll('.chk-mail:checked')].map(el => Number(el.value));
+    }
+
+    window.toggleAllMails = function(checked) {
+      document.querySelectorAll('.chk-mail').forEach(el => el.checked = checked);
+    };
+
+    window.setMailStatus = async function(id, status) {
+      const { error } = await supabase.from('mail_pools').update({ status }).eq('id', id);
+      if (error) return alert(error.message);
+      await Promise.all([loadStats(), loadMails()]);
+    };
+
+    window.bulkMailStatus = async function(status) {
+      const ids = getSelectedMailIds();
+      if (!ids.length) return alert('Chưa chọn dòng nào.');
+      const { error } = await supabase.from('mail_pools').update({ status }).in('id', ids);
+      if (error) return alert(error.message);
+      await Promise.all([loadStats(), loadMails()]);
+    };
+
+    window.deleteMail = async function(id) {
+      if (!confirm('Xóa mail này khỏi kho?')) return;
+      const { error } = await supabase.from('mail_pools').delete().eq('id', id);
+      if (error) return alert(error.message);
+      await Promise.all([loadStats(), loadMails()]);
+    };
+
+    window.deleteSelectedMails = async function() {
+      const ids = getSelectedMailIds();
+      if (!ids.length) return alert('Chưa chọn dòng nào.');
+      if (!confirm(`Xóa ${ids.length} mail đã chọn?`)) return;
+      const { error } = await supabase.from('mail_pools').delete().in('id', ids);
+      if (error) return alert(error.message);
+      await Promise.all([loadStats(), loadMails()]);
+    };
+
+    async function loadCodes() {
+      const [{ data: codes, error }, { data: assigned }] = await Promise.all([
+        supabase.from('access_codes').select('*').order('code', { ascending: true }).limit(10000),
+        supabase.from('mail_pools').select('assigned_code').eq('status', 'assigned').not('assigned_code', 'is', null).limit(50000)
+      ]);
+      if (error) return;
+      allCodes = codes || [];
+      assignedCountByCode = {};
+      (assigned || []).forEach(r => {
+        assignedCountByCode[r.assigned_code] = (assignedCountByCode[r.assigned_code] || 0) + 1;
+      });
+      renderCodes();
+    }
+
+    function getFilteredCodes() {
+      const q = (document.getElementById('codeSearch')?.value || '').trim().toLowerCase();
+      const flt = document.getElementById('codeFilter')?.value || 'all';
+      return allCodes.filter(c => {
+        if (c.role !== currentCodeRole) return false;
+        const taken = assignedCountByCode[c.code] || 0;
+        if (flt === 'blocked' && !c.is_blocked) return false;
+        if (flt === 'used' && !c.thread_name && !c.zalo && taken === 0) return false;
+        if (flt === 'free' && (c.is_blocked || c.thread_name || c.zalo || taken > 0)) return false;
+        if (!q) return true;
+        return c.code.toLowerCase().includes(q) ||
+          (c.thread_name || '').toLowerCase().includes(q) ||
+          (c.zalo || '').toLowerCase().includes(q);
+      });
+    }
+
+    window.renderCodes = function() {
+      const rows = getFilteredCodes();
+      const totalPages = Math.max(1, Math.ceil(rows.length / CODE_PAGE_SIZE));
+      if (codePage > totalPages) codePage = totalPages;
+      const slice = rows.slice((codePage - 1) * CODE_PAGE_SIZE, codePage * CODE_PAGE_SIZE);
+
+      document.getElementById('codePagerInfo').textContent =
+        `Hiển thị ${slice.length} / ${rows.length} mã (Trang ${codePage} / ${totalPages})`;
+
+      document.getElementById('codesBody').innerHTML = slice.map(c => {
+        const d = dirtyCodes.get(c.code);
+        const nameVal = d ? d.thread_name : c.thread_name;
+        const zaloVal = d ? d.zalo : c.zalo;
+        const noteVal = d ? d.note : c.note;
+        const isDirty = Boolean(d);
+        return `
+          <tr class="${isDirty ? 'dirty' : ''}">
+            <td><input type="checkbox" class="chk-code" value="${esc(c.code)}" /></td>
+            <td><strong>${esc(c.code)}</strong></td>
+            <td><input class="cell-input ${isDirty ? 'dirty' : ''}" data-field="thread_name" value="${esc(nameVal)}" oninput="markCodeDirty('${esc(c.code)}', this)" /></td>
+            <td><input class="cell-input ${isDirty ? 'dirty' : ''}" data-field="zalo" value="${esc(zaloVal)}" oninput="markCodeDirty('${esc(c.code)}', this)" /></td>
+            <td><input class="cell-input ${isDirty ? 'dirty' : ''}" data-field="note" value="${esc(noteVal)}" oninput="markCodeDirty('${esc(c.code)}', this)" /></td>
+            <td>${assignedCountByCode[c.code] || 0}</td>
+            <td>${c.failed_attempts}</td>
+            <td><span class="badge ${c.is_blocked ? 'b-blocked' : 'b-ok'}">${c.is_blocked ? 'BLOCK' : 'OK'}</span></td>
+            <td class="actions">
+              <button class="${c.is_blocked ? 'success' : 'danger'}" onclick="toggleBlock('${esc(c.code)}', ${!c.is_blocked})">
+                ${c.is_blocked ? 'Mở' : 'Block'}
+              </button>
+              <button class="warn" onclick="resetFail('${esc(c.code)}')">Reset sai</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.prevCodePage = function() { if (codePage > 1) { codePage--; renderCodes(); } };
+    window.nextCodePage = function() {
+      const totalPages = Math.max(1, Math.ceil(getFilteredCodes().length / CODE_PAGE_SIZE));
+      if (codePage < totalPages) { codePage++; renderCodes(); }
+    };
+
+    window.markCodeDirty = function(code, inputEl) {
+      const tr = inputEl.closest('tr');
+      const inputs = tr.querySelectorAll('input.cell-input');
+      const orig = allCodes.find(x => x.code === code);
+      if (!orig) return;
+      const next = {
+        thread_name: inputs[0].value,
+        zalo: inputs[1].value,
+        note: inputs[2].value
+      };
+      const changed = next.thread_name.trim() !== orig.thread_name ||
+        next.zalo.trim() !== orig.zalo ||
+        next.note.trim() !== orig.note;
+      if (changed) {
+        dirtyCodes.set(code, {
+          thread_name: next.thread_name.trim(),
+          zalo: next.zalo.trim(),
+          note: next.note.trim()
+        });
+        tr.classList.add('dirty');
+      } else {
+        dirtyCodes.delete(code);
+        tr.classList.remove('dirty');
+      }
+      inputs[0].classList.toggle('dirty', next.thread_name.trim() !== orig.thread_name);
+      inputs[1].classList.toggle('dirty', next.zalo.trim() !== orig.zalo);
+      inputs[2].classList.toggle('dirty', next.note.trim() !== orig.note);
+      updateDirtySummary();
+    };
+
+    window.saveDirtyCodes = async function() {
+      if (!dirtyCodes.size) return alert('Không có mã nào đang sửa.');
+      const entries = [...dirtyCodes.entries()];
+      for (const [code, payload] of entries) {
+        const { error } = await supabase.from('access_codes')
+          .update({ ...payload, updated_at: new Date().toISOString() }).eq('code', code);
+        if (error) return showMsg('codeMsg', false, error.message);
+      }
+      dirtyCodes.clear();
+      updateDirtySummary();
+      showMsg('codeMsg', true, `Đã lưu ${entries.length} mã.`);
+      await loadCodes();
+    };
+
+    function getSelectedCodes() {
+      return [...document.querySelectorAll('.chk-code:checked')].map(el => el.value);
+    }
+
+    window.toggleAllCodes = function(checked) {
+      document.querySelectorAll('.chk-code').forEach(el => el.checked = checked);
+    };
+
+    window.toggleBlock = async function(code, is_blocked) {
+      const { error } = await supabase.from('access_codes')
+        .update({ is_blocked, updated_at: new Date().toISOString() }).eq('code', code);
+      if (error) return showMsg('codeMsg', false, error.message);
+      await loadCodes();
+    };
+
+    window.bulkCodeBlock = async function(is_blocked) {
+      const codes = getSelectedCodes();
+      if (!codes.length) return alert('Chưa chọn mã nào.');
+      const { error } = await supabase.from('access_codes')
+        .update({ is_blocked, updated_at: new Date().toISOString() }).in('code', codes);
+      if (error) return showMsg('codeMsg', false, error.message);
+      await loadCodes();
+    };
+
+    window.resetFail = async function(code) {
+      const { error } = await supabase.from('access_codes')
+        .update({ failed_attempts: 0, locked_until: 0 }).eq('code', code);
+      if (error) return showMsg('codeMsg', false, error.message);
+      await loadCodes();
+    };
+
+    window.bulkResetFail = async function() {
+      const codes = getSelectedCodes();
+      if (!codes.length) return alert('Chưa chọn mã nào.');
+      const { error } = await supabase.from('access_codes')
+        .update({ failed_attempts: 0, locked_until: 0 }).in('code', codes);
+      if (error) return showMsg('codeMsg', false, error.message);
+      await loadCodes();
+    };
+
+    window.genCodes = async function(count) {
+      const { data, error } = await supabase.rpc('generate_more_codes', { p_role: currentCodeRole, p_count: count });
+      if (error) return showMsg('codeMsg', false, error.message);
+      showMsg('codeMsg', true, `Đã sinh thêm ${data} mã 4 số cho tab ${currentCodeRole}.`);
+      await loadCodes();
+    };
+
+    async function loadErrors() {
+      const flt = document.getElementById('errFilter')?.value || 'open';
+      let q = supabase.from('error_reports').select('*').order('created_at', { ascending: false }).limit(200);
+      if (flt === 'open') q = q.eq('is_resolved', false);
+      const { data, error } = await q;
+      if (error) return;
+      document.getElementById('errorsBody').innerHTML = (data || []).map(r => {
+        const emails = (r.emails_text || '').split(/\r?\n/).map(s => s.trim().toLowerCase()).filter(Boolean);
+        return `
+          <tr>
+            <td>${new Date(r.created_at).toLocaleString('vi-VN')}</td>
+            <td>${esc(r.code || '-')}</td>
+            <td>${esc(r.pool_name)}</td>
+            <td>${esc(r.reason)}</td>
+            <td style="max-width:260px;word-break:break-all;">${esc(r.emails_text)}</td>
+            <td><span class="badge ${r.is_resolved ? 'b-ok' : 'b-error'}">${r.is_resolved ? 'Đã xử lý' : 'Chờ xử lý'}</span></td>
+            <td class="actions">
+              <button class="danger" onclick='markErrorMails(${JSON.stringify(emails)}, ${r.id})'>Đánh dấu mail lỗi</button>
+              <button class="success" onclick="resolveError(${r.id})">Xong</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.markErrorMails = async function(emails, reportId) {
+      if (!emails.length) return;
+      for (let i = 0; i < emails.length; i += IMPORT_CHUNK) {
+        const chunk = emails.slice(i, i + IMPORT_CHUNK);
+        const { error } = await supabase.from('mail_pools').update({ status: 'error' }).in('email', chunk);
+        if (error) return showMsg('errMsg', false, error.message);
+      }
+      await resolveError(reportId, `Đã đánh dấu ${emails.length} mail thành error và đóng phiếu.`);
+    };
+
+    window.resolveError = async function(id, note = 'Đã xử lý phiếu báo lỗi.') {
+      const { error } = await supabase.from('error_reports')
+        .update({ is_resolved: true, resolved_at: new Date().toISOString() }).eq('id', id);
+      if (error) return showMsg('errMsg', false, error.message);
+      showMsg('errMsg', true, note);
+      await Promise.all([loadStats(), loadMails(), loadErrors()]);
+    };
+
+    window.exportAssignedCsv = async function() {
+      const { data, error } = await supabase
+        .from('mail_pools')
+        .select('pool_name, email, password, assigned_code, assigned_at, status')
+        .eq('status', 'assigned')
+        .order('assigned_at', { ascending: false })
+        .limit(50000);
+      if (error) return alert(error.message);
+      const header = 'pool_name,email,password,assigned_code,assigned_at,status\n';
+      const csv = header + (data || []).map(r =>
+        [r.pool_name, r.email, r.password, r.assigned_code, r.assigned_at, r.status]
+          .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')
+      ).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rizer_mail_da_phat_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    };
+  </script>
+</body>
+</html>

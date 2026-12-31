@@ -215,12 +215,12 @@
         <option value="locked">Lỗi - Khóa</option>
       </select>
 
-      <!-- Menu Nhập thêm (chỉ ở tab mail & mã) -->
+      <!-- Menu Nhập thêm (tự đổi nhãn theo tab mail / tab đk) -->
       <div class="dropdown" id="addMenuWrap">
         <button class="btn btn-primary" onclick="toggleAddMenu(event)">Nhập thêm ▾</button>
         <div class="dropdown-menu hidden" id="addDropdown">
-          <div class="menu-group-title">Thêm mail và pass</div>
-          <button onclick="closeAddMenu(); openPasteModal()">Dán hàng loạt mail và pass</button>
+          <div class="menu-group-title" id="addGroupTitle">Thêm mail và pass</div>
+          <button id="addPasteBtn" onclick="closeAddMenu(); openPasteModal()">Dán hàng loạt mail và pass</button>
           <button onclick="closeAddMenu(); document.getElementById('fileInput').click()">Tải tệp .txt / .csv</button>
           <div class="menu-divider"></div>
           <div class="menu-group-title">Chèn dòng</div>
@@ -276,6 +276,18 @@
     </div>
   </div>
 
+  <!-- Modal dán nhanh vào vùng đang chọn (khi trình duyệt chặn đọc clipboard tự động) -->
+  <div id="quickPasteModal" class="modal-bg hidden">
+    <div class="modal">
+      <h3>Dán vào vùng đang chọn (Ctrl+V vào ô bên dưới)</h3>
+      <textarea id="quickPasteArea" placeholder="Bấm Ctrl+V để dán nội dung nhiều dòng / nhiều cột từ Sheet hoặc Excel..."></textarea>
+      <div class="modal-actions">
+        <button class="btn" onclick="document.getElementById('quickPasteModal').classList.add('hidden')">Đóng</button>
+        <button class="btn btn-primary" onclick="confirmQuickPaste()">Dán vào bảng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal 500 mã -->
   <div id="genModal" class="modal-bg hidden">
     <div class="modal">
@@ -300,7 +312,7 @@
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
     const SUPABASE_URL = 'https://kkgtjxbhhklcihkfcjun.supabase.co';
-    const SUPABASE_ANON_KEY = 'dán key';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrZ3RqeGJoaGtsY2loa2ZjanVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1OTU5ODIsImV4cCI6MjExNDE3MTk4Mn0.YSw2FtMA_UfLm7ig0hpjs-pdj3wNSc1Izp3U7ev0QR0';
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const isMobile = () => window.innerWidth <= 768;
@@ -331,7 +343,8 @@
       used: 0
     };
 
-    const getMailCols = () => ['email', 'password', 'status', 'assigned_receiver', 'assigned_code'];
+    // Đã thêm cột 'assigned_at' để bôi đen / copy cột Thời gian như mọi cột khác
+    const getMailCols = () => ['email', 'password', 'status', 'assigned_receiver', 'assigned_code', 'assigned_at'];
     const getCodeCols = (role) => role === 'vv'
       ? ['code', 'zalo', 'thread_name', 'thread_link', 'taken_count', 'status']
       : ['code', 'thread_name', 'thread_link', 'taken_count', 'status'];
@@ -546,6 +559,15 @@
       document.getElementById('btnGen500').classList.toggle('hidden', t.kind !== 'code');
       document.getElementById('btnCheckDupe').classList.toggle('hidden', t.kind !== 'code');
 
+      // Tự động đổi nhãn menu Nhập thêm theo tab mail / tab đk
+      if (t.kind === 'code') {
+        document.getElementById('addGroupTitle').textContent = 'Thêm tên và link';
+        document.getElementById('addPasteBtn').textContent = 'Dán thêm tên và link';
+      } else {
+        document.getElementById('addGroupTitle').textContent = 'Thêm mail và pass';
+        document.getElementById('addPasteBtn').textContent = 'Dán hàng loạt mail và pass';
+      }
+
       try {
         if (t.kind === 'mail') {
           const [{ count: tot }, { count: usd }] = await Promise.all([
@@ -652,7 +674,7 @@
           <td class="cell-sel" data-r="${i}" data-c="1" onmousedown="onCellDown(${i},1,event)" onmouseenter="onCellEnter(${i},1)">
             <input type="text" value="${esc(r.password)}" readonly ondblclick="this.readOnly=false;this.focus()" onblur="this.readOnly=true" onchange="autoSaveCell('mails','id',${r.id},'password',this.value,this)">
           </td>
-          <td class="st-${st}">
+          <td class="cell-sel st-${st}" data-r="${i}" data-c="2" onmousedown="onCellDown(${i},2,event)" onmouseenter="onCellEnter(${i},2)">
             <select class="st-${st}" onchange="autoSaveCell('mails','id',${r.id},'status',this.value,this)">
               <option value="available" ${st==='available'?'selected':''}>Còn trống</option>
               <option value="assigned" ${st==='assigned'?'selected':''}>Đã phát</option>
@@ -665,7 +687,9 @@
           <td class="cell-sel" data-r="${i}" data-c="4" onmousedown="onCellDown(${i},4,event)" onmouseenter="onCellEnter(${i},4)">
             <input type="text" value="${esc(r.assigned_code)}" readonly ondblclick="this.readOnly=false;this.focus()" onblur="this.readOnly=true" onchange="autoSaveCell('mails','id',${r.id},'assigned_code',this.value,this)">
           </td>
-          <td><input type="text" value="${r.assigned_at ? new Date(r.assigned_at).toLocaleString('vi-VN') : ''}" readonly></td>
+          <td class="cell-sel" data-r="${i}" data-c="5" onmousedown="onCellDown(${i},5,event)" onmouseenter="onCellEnter(${i},5)">
+            <input type="text" value="${r.assigned_at ? new Date(r.assigned_at).toLocaleString('vi-VN') : ''}" readonly>
+          </td>
         </tr>`;
       }).join('');
 
@@ -709,7 +733,7 @@
           <td class="cell-sel" data-r="${i}" data-c="${c}" onmousedown="onCellDown(${i},${c},event)" onmouseenter="onCellEnter(${i},${c++})"><input type="text" value="${esc(r.thread_name)}" readonly ondblclick="this.readOnly=false;this.focus()" onblur="this.readOnly=true" onchange="autoSaveCell('access_codes','code',${safeCode},'thread_name',this.value,this)"></td>
           <td class="cell-sel" data-r="${i}" data-c="${c}" onmousedown="onCellDown(${i},${c},event)" onmouseenter="onCellEnter(${i},${c++})"><input type="text" value="${esc(r.thread_link)}" readonly ondblclick="this.readOnly=false;this.focus()" onblur="this.readOnly=true" onchange="autoSaveCell('access_codes','code',${safeCode},'thread_link',this.value,this)"></td>
           <td class="cell-sel" data-r="${i}" data-c="${c}" onmousedown="onCellDown(${i},${c},event)" onmouseenter="onCellEnter(${i},${c++})"><input type="number" value="${r.taken_count || 0}" readonly ondblclick="this.readOnly=false;this.focus()" onblur="this.readOnly=true" onchange="autoSaveCell('access_codes','code',${safeCode},'taken_count',Number(this.value||0),this)"></td>
-          <td class="st-${st}">
+          <td class="cell-sel st-${st}" data-r="${i}" data-c="${c}" onmousedown="onCellDown(${i},${c},event)" onmouseenter="onCellEnter(${i},${c++})">
             <select class="st-${st}" onchange="autoSaveCell('access_codes','code',${safeCode},'status',this.value,this)">
               <option value="active" ${st==='active'?'selected':''}>Đang mở</option>
               <option value="locked" ${st==='locked'?'selected':''}>Đã khóa</option>
@@ -832,7 +856,7 @@
     // Copy vùng đang bôi đen
     window.copySelectedCells = async () => {
       const b = getSelectionBounds();
-      if (!b) return;
+      if (!b) return alert('Chưa bôi đen ô nào để copy.');
       const cols = state.tab.kind === 'mail' ? getMailCols() : getCodeCols(state.tab.role);
       const lines = [];
       for (let r = b.r1; r <= b.r2; r++) {
@@ -840,11 +864,15 @@
         if (!row) continue;
         const cells = [];
         for (let c = b.c1; c <= b.c2; c++) {
-          cells.push(String(row[cols[c]] ?? ''));
+          const col = cols[c];
+          const val = col === 'assigned_at' && row[col] ? new Date(row[col]).toLocaleString('vi-VN') : String(row[col] ?? '');
+          cells.push(val);
         }
         lines.push(cells.join('\t'));
       }
       await navigator.clipboard.writeText(lines.join('\n'));
+      showOverlay('Đã copy', `${lines.length} dòng`, true);
+      hideOverlay(600);
     };
 
     document.addEventListener('copy', async (e) => {
@@ -858,16 +886,20 @@
         const row = state.rows[r];
         if (!row) continue;
         const cells = [];
-        for (let c = b.c1; c <= b.c2; c++) cells.push(String(row[cols[c]] ?? ''));
+        for (let c = b.c1; c <= b.c2; c++) {
+          const col = cols[c];
+          cells.push(col === 'assigned_at' && row[col] ? new Date(row[col]).toLocaleString('vi-VN') : String(row[col] ?? ''));
+        }
         lines.push(cells.join('\t'));
       }
       (e.clipboardData || window.clipboardData).setData('text/plain', lines.join('\n'));
     });
 
+    // Dán tràn nhiều cột như Google Sheets từ ô góc trên-trái đang chọn (b.r1, b.c1)
     async function applyPasteText(text) {
       const b = getSelectionBounds();
       if (!b || state.tab.kind === 'error') return;
-      const lines = (text || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const lines = (text || '').split(/\r?\n/).filter(l => l.trim().length > 0);
       if (!lines.length) return;
       const cols = state.tab.kind === 'mail' ? getMailCols() : getCodeCols(state.tab.role);
       const table = state.tab.kind === 'mail' ? 'mails' : 'access_codes';
@@ -877,15 +909,16 @@
       showOverlay('Đang dán...', `${lines.length} dòng`);
       for (let i = 0; i < lines.length && (b.r1 + i) < state.rows.length; i++) {
         const row = state.rows[b.r1 + i];
-        const parts = lines[i].split(/\t|\|/).map(s => s.trim());
+        const parts = lines[i].includes('\t') ? lines[i].split('\t') : lines[i].split('|');
+        const colSpan = Math.max(parts.length, b.c2 - b.c1 + 1);
         const patch = {};
         const oldPatch = {};
-        for (let ci = 0; ci <= (b.c2 - b.c1); ci++) {
+        for (let ci = 0; ci < colSpan; ci++) {
           const col = cols[b.c1 + ci];
-          if (!col || col === 'code' || col === 'status') continue;
-          const val = parts[ci] ?? parts[0] ?? '';
+          if (!col || col === 'code' || col === 'status' || col === 'assigned_at') continue;
+          const rawVal = (ci < parts.length ? parts[ci] : (parts.length === 1 ? parts[0] : '')).trim();
           oldPatch[col] = row[col];
-          patch[col] = col === 'email' ? val.toLowerCase() : col === 'taken_count' ? Number(val || 0) : val;
+          patch[col] = col === 'email' ? rawVal.toLowerCase() : col === 'taken_count' ? Number(rawVal || 0) : rawVal;
           row[col] = patch[col];
         }
         if (Object.keys(patch).length) {
@@ -900,8 +933,23 @@
       applySelectionUI();
     }
 
+    // Nút Paste: đọc clipboard; nếu trình duyệt chặn quyền thì mở hộp dán nhanh
     window.pasteFromClipboardButton = async () => {
-      const txt = await navigator.clipboard.readText().catch(() => '');
+      if (!getSelectionBounds()) return alert('Hãy chọn 1 ô bắt đầu dán trước.');
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) return await applyPasteText(txt);
+      } catch (_) {
+        // Trình duyệt chặn quyền clipboard -> mở modal dán nhanh
+      }
+      document.getElementById('quickPasteArea').value = '';
+      document.getElementById('quickPasteModal').classList.remove('hidden');
+      document.getElementById('quickPasteArea').focus();
+    };
+
+    window.confirmQuickPaste = async () => {
+      const txt = document.getElementById('quickPasteArea').value;
+      document.getElementById('quickPasteModal').classList.add('hidden');
       if (txt) await applyPasteText(txt);
     };
 
@@ -912,7 +960,7 @@
       await applyPasteText((e.clipboardData || window.clipboardData).getData('text') || '');
     });
 
-    // Xóa các dòng/mục đã chọn (giữ vị trí, không trồi dòng)
+    // Xóa đã chọn: LÀM RỖNG NỘI DUNG, GIỮ NGUYÊN VỊ TRÍ DÒNG (không xóa cứng làm trồi dòng dưới lên)
     window.deleteSelectedRows = async () => {
       let keys = Array.from(state.checkedKeys);
       if (!keys.length) {
@@ -925,27 +973,53 @@
         }
       }
       if (!keys.length) return alert('Chưa chọn dòng nào để xóa.');
-      if (!confirm(`Xóa ${keys.length} dòng đã chọn?`)) return;
+      if (!confirm(`Xóa nội dung ${keys.length} dòng đã chọn? (Giữ nguyên vị trí dòng, không bị nhảy lên)`)) return;
 
       showOverlay('Đang xóa...', `${keys.length} mục`);
-      const table = state.tab.kind === 'mail' ? 'mails' : state.tab.kind === 'code' ? 'access_codes' : 'mail_errors';
-      const pkCol = state.tab.kind === 'code' ? 'code' : 'id';
-      const deletedRows = state.rows.filter(r => keys.includes(String(r[pkCol])));
-      pushUndo(deletedRows.map(r => ({ type: 'delete', table, pkCol, pkVal: r[pkCol], rowData: r })));
+      const undoBatch = [];
 
-      const vals = pkCol === 'id' ? keys.map(Number) : keys;
-      const { error } = await supabase.from(table).delete().in(pkCol, vals);
-      if (error) {
-        hideOverlay();
-        return alert('Lỗi xóa: ' + error.message);
+      if (state.tab.kind === 'mail') {
+        const targetRows = state.rows.filter(r => keys.includes(String(r.id)));
+        for (const r of targetRows) {
+          undoBatch.push({
+            type: 'update', table: 'mails', pkCol: 'id', pkVal: r.id,
+            oldPatch: { email: r.email, password: r.password, status: r.status, assigned_receiver: r.assigned_receiver, assigned_code: r.assigned_code }
+          });
+          Object.assign(r, { email: '', password: '', status: 'available', assigned_receiver: '', assigned_code: '' });
+        }
+        const { error } = await supabase.from('mails')
+          .update({ email: '', password: '', status: 'available', assigned_receiver: '', assigned_code: '' })
+          .in('id', keys.map(Number));
+        if (error) { hideOverlay(); return alert('Lỗi xóa: ' + error.message); }
+      } else if (state.tab.kind === 'code') {
+        const targetRows = state.rows.filter(r => keys.includes(String(r.code)));
+        for (const r of targetRows) {
+          undoBatch.push({
+            type: 'update', table: 'access_codes', pkCol: 'code', pkVal: r.code,
+            oldPatch: { zalo: r.zalo, thread_name: r.thread_name, thread_link: r.thread_link, taken_count: r.taken_count, status: r.status }
+          });
+          Object.assign(r, { zalo: '', thread_name: '', thread_link: '', taken_count: 0, status: 'active' });
+        }
+        const { error } = await supabase.from('access_codes')
+          .update({ zalo: '', thread_name: '', thread_link: '', taken_count: 0, status: 'active' })
+          .in('code', keys);
+        if (error) { hideOverlay(); return alert('Lỗi xóa: ' + error.message); }
+      } else {
+        const targetRows = state.rows.filter(r => keys.includes(String(r.id)));
+        undoBatch.push(...targetRows.map(r => ({ type: 'delete', table: 'mail_errors', pkCol: 'id', pkVal: r.id, rowData: r })));
+        const { error } = await supabase.from('mail_errors').delete().in('id', keys.map(Number));
+        if (error) { hideOverlay(); return alert('Lỗi xóa: ' + error.message); }
       }
 
+      pushUndo(undoBatch);
       state.checkedKeys.clear();
-      state.selStart = null;
-      state.selEnd = null;
-      showOverlay('Đã xóa thành công', `${keys.length} mục`, true);
+      document.querySelectorAll('.chk-all, .chk-row').forEach(cb => { cb.checked = false; });
+      showOverlay('Đã xóa thành công', `${keys.length} mục (giữ nguyên vị trí)`, true);
       hideOverlay(900);
-      await reloadCurrentTab();
+      if (state.tab.kind === 'mail') renderMailView();
+      else if (state.tab.kind === 'code') renderCodeView();
+      else await reloadCurrentTab();
+      applySelectionUI();
     };
 
     // Delete / Backspace xóa trắng ô giữ nguyên vị trí
@@ -971,7 +1045,7 @@
           const oldPatch = {};
           for (let c = b.c1; c <= b.c2; c++) {
             const col = cols[c];
-            if (!col || col === 'code' || col === 'status') continue;
+            if (!col || col === 'code' || col === 'status' || col === 'assigned_at') continue;
             oldPatch[col] = row[col];
             patch[col] = col === 'taken_count' ? 0 : '';
             row[col] = patch[col];
@@ -1106,7 +1180,7 @@
       const area = document.getElementById('pasteArea');
       document.getElementById('pasteTitle').textContent = state.tab.kind === 'mail'
         ? `Dán hàng loạt mail và pass (${state.tab.label})`
-        : `Dán danh sách (${state.tab.label})`;
+        : `Dán thêm tên và link (${state.tab.label})`;
       area.placeholder = state.tab.kind === 'mail'
         ? 'email1@gmail.com|pass1\nemail2@gmail.com|pass2'
         : (state.tab.role === 'vv' ? 'MA|Zalo|NguoiNhan|Link' : 'MA|NguoiNhan|Link');

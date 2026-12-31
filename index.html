@@ -83,7 +83,7 @@
       font-weight: 700; font-size: 12px; color: #1e293b; text-align: left; padding: 4px 8px;
     }
     td.rownum { width: 42px; text-align: center; background: #f8fafc; color: #64748b; font-size: 11px; user-select: none; }
-    td.cell-sel { cursor: cell; user-select: none; }
+    td.cell-sel { cursor: cell; }
     td.cell-selected { background: #dbeafe !important; box-shadow: inset 0 0 0 2px #2563eb; }
     td.hl-yellow { background: #fef08a !important; }
     td.hl-green { background: #bbf7d0 !important; }
@@ -94,7 +94,7 @@
       width: 100%; height: 100%; border: none; background: transparent;
       padding: 4px 7px; font-size: 12px; outline: none; color: inherit;
     }
-    td input[readonly] { cursor: cell; user-select: none; }
+    td input[readonly] { cursor: cell; }
     td input:focus, td select:focus { background: #fff; box-shadow: inset 0 0 0 2px #2563eb; user-select: text; }
 
     /* Status colors like Google Sheet */
@@ -150,7 +150,6 @@
     .status-box.done { border-color: #16a34a; }
     .status-box.done .title { color: #166534; }
 
-    /* Mobile responsive switch */
     @media (max-width: 768px) {
       .grid-wrap { display: none; }
       .mobile-list { display: flex; }
@@ -207,10 +206,10 @@
       <div class="dropdown" id="addMenuWrap">
         <button class="btn btn-primary" onclick="toggleAddMenu(event)">+ Thêm dòng mới ▾</button>
         <div class="dropdown-menu hidden" id="addDropdown">
-          <button id="menuPasteNew" onclick="closeAddMenu(); openPasteModal('new')">Dán mail &amp; pass / danh sách</button>
-          <button id="menuFile" onclick="closeAddMenu(); document.getElementById('fileInput').click()">Tải tệp .txt / .csv</button>
-          <button id="menuInsertAbove" onclick="closeAddMenu(); insertRelativeRow('above')">Chèn 1 dòng ở trên</button>
-          <button id="menuInsertBelow" onclick="closeAddMenu(); insertRelativeRow('below')">Chèn 1 dòng ở dưới</button>
+          <button onclick="closeAddMenu(); openPasteModal()">Dán mail &amp; pass / danh sách</button>
+          <button onclick="closeAddMenu(); document.getElementById('fileInput').click()">Tải tệp .txt / .csv</button>
+          <button onclick="closeAddMenu(); insertRelativeRow('above')">Chèn 1 dòng ở trên</button>
+          <button onclick="closeAddMenu(); insertRelativeRow('below')">Chèn 1 dòng ở dưới</button>
         </div>
       </div>
       <input type="file" id="fileInput" accept=".txt,.csv" class="hidden" onchange="handleFileImport(this)" />
@@ -218,7 +217,6 @@
       <button class="btn btn-green" id="btnGen500" onclick="generate500Codes()">+ Tạo 500 mã</button>
       <button class="btn btn-warn" id="btnCheckDupe" onclick="checkDuplicateCodes()">Check trùng mã</button>
 
-      <!-- Highlight nhanh -->
       <div class="dropdown hidden" id="hlWrap">
         <button class="btn" onclick="toggleHlMenu(event)">Highlight ▾</button>
         <div class="dropdown-menu hidden" id="hlDropdown" style="min-width:130px;">
@@ -272,7 +270,6 @@
       <h3 id="genTitle">Đã tạo 500 mã mới</h3>
       <textarea id="genArea" readonly></textarea>
       <div class="modal-actions">
-        <button class="btn" onclick="copyGeneratedCodes()">Copy tất cả</button>
         <button class="btn btn-green" onclick="downloadGeneratedCodes()">Tải .txt</button>
         <button class="btn btn-primary" onclick="document.getElementById('genModal').classList.add('hidden')">Đóng</button>
       </div>
@@ -607,28 +604,19 @@
       return state.highlights[`${state.tab.id}:${id}:${c}`] || '';
     }
 
-    window.copyText = (txt) => {
-      navigator.clipboard.writeText(txt).then(() => {
-        setSaveStatus('saved', 'Đã copy');
-        setTimeout(() => setSaveStatus('', 'Đã sẵn sàng'), 1200);
-      });
-    };
-
     function renderMailView() {
       const pageSize = getPageSize();
       document.getElementById('gridHead').innerHTML = `
         <tr>
           <th style="width:42px;">#</th>
-          <th style="width:230px;">Email</th>
-          <th style="width:140px;">Mật khẩu</th>
-          <th style="width:110px;">Trạng thái</th>
-          <th style="width:140px;">Người nhận</th>
-          <th style="width:85px;">Mã</th>
-          <th style="width:62px;">Copy</th>
+          <th style="width:240px;">Email</th>
+          <th style="width:150px;">Mật khẩu</th>
+          <th style="width:115px;">Trạng thái</th>
+          <th style="width:150px;">Người nhận</th>
+          <th style="width:95px;">Mã</th>
         </tr>`;
       document.getElementById('gridBody').innerHTML = state.rows.map((r, i) => {
         const st = r.status || 'available';
-        const copyVal = JSON.stringify(`${r.email}|${r.password || ''}`).replace(/"/g, '&quot;');
         return `
         <tr class="${st === 'locked' ? 'row-locked' : ''}">
           <td class="rownum">${state.page * pageSize + i + 1}</td>
@@ -651,19 +639,16 @@
           <td class="cell-sel ${hlClass(r.id,4)}" data-r="${i}" data-c="4" onmousedown="onCellDown(${i},4,event)" onmouseenter="onCellEnter(${i},4)">
             <input type="text" value="${esc(r.assigned_code)}" readonly ondblclick="this.readOnly=false;this.focus()" onblur="this.readOnly=true" onchange="autoSaveCell('mails','id',${r.id},'assigned_code',this.value,this)">
           </td>
-          <td style="text-align:center;"><button class="btn btn-sm" onclick="copyText(${copyVal})">Copy</button></td>
         </tr>`;
       }).join('');
 
       document.getElementById('mobileList').innerHTML = state.rows.map((r) => {
         const st = r.status || 'available';
-        const copyVal = JSON.stringify(`${r.email}|${r.password || ''}`).replace(/"/g, '&quot;');
         return `
         <div class="m-card ${st === 'locked' ? 'row-locked' : ''}">
           <div class="m-row"><span class="m-main">${esc(r.email)}</span><span class="stat-pill st-${st}">${st==='available'?'Trống':st==='assigned'?'Đã phát':'Khóa'}</span></div>
           <div class="m-sub">Pass: ${esc(r.password || '—')} ${r.assigned_receiver ? '• ' + esc(r.assigned_receiver) : ''}</div>
           <div class="m-actions">
-            <button class="btn btn-sm" onclick="copyText(${copyVal})">Copy</button>
             <button class="btn btn-sm ${st==='locked'?'btn-green':'btn-danger'}" onclick="autoSaveCell('mails','id',${r.id},'status','${st==='locked'?'available':'locked'}').then(()=>reloadCurrentTab())">${st==='locked'?'Mở lại':'Khóa'}</button>
           </div>
         </div>`;
@@ -676,19 +661,17 @@
       document.getElementById('gridHead').innerHTML = `
         <tr>
           <th style="width:42px;">#</th>
-          <th style="width:100px;">Mã</th>
-          ${isVv ? '<th style="width:150px;">Tên Zalo</th>' : ''}
-          <th style="width:160px;">Người nhận</th>
-          <th style="width:190px;">Link</th>
-          <th style="width:70px;">Đã lấy</th>
-          <th style="width:110px;">Trạng thái</th>
-          <th style="width:62px;">Copy</th>
+          <th style="width:105px;">Mã</th>
+          ${isVv ? '<th style="width:155px;">Tên Zalo</th>' : ''}
+          <th style="width:165px;">Người nhận</th>
+          <th style="width:205px;">Link</th>
+          <th style="width:75px;">Đã lấy</th>
+          <th style="width:115px;">Trạng thái</th>
         </tr>`;
       document.getElementById('gridBody').innerHTML = state.rows.map((r, i) => {
         const st = r.status || 'active';
         const isDupe = state.duplicateCodes.has(String(r.code).trim().toLowerCase());
         const safeCode = JSON.stringify(r.code).replace(/"/g, '&quot;');
-        const copyVal = JSON.stringify(`${r.code}${r.thread_name ? ' | ' + r.thread_name : ''}`).replace(/"/g, '&quot;');
         let c = 0;
         return `
         <tr class="${st === 'locked' ? 'row-locked' : ''}">
@@ -704,20 +687,17 @@
               <option value="locked" ${st==='locked'?'selected':''}>Đã khóa</option>
             </select>
           </td>
-          <td style="text-align:center;"><button class="btn btn-sm" onclick="copyText(${copyVal})">Copy</button></td>
         </tr>`;
       }).join('');
 
       document.getElementById('mobileList').innerHTML = state.rows.map((r) => {
         const st = r.status || 'active';
         const safeCode = JSON.stringify(r.code).replace(/"/g, '&quot;');
-        const copyVal = JSON.stringify(`${r.code}${r.thread_name ? ' | ' + r.thread_name : ''}`).replace(/"/g, '&quot;');
         return `
         <div class="m-card ${st === 'locked' ? 'row-locked' : ''}">
           <div class="m-row"><span class="m-main">${esc(r.code)}</span><span class="stat-pill st-${st}">${st==='locked'?'Đã khóa':'Đang mở'}</span></div>
           <div class="m-sub">${isVv && r.zalo ? 'Zalo: ' + esc(r.zalo) + ' • ' : ''}${esc(r.thread_name || '—')}</div>
           <div class="m-actions">
-            <button class="btn btn-sm" onclick="copyText(${copyVal})">Copy</button>
             <button class="btn btn-sm ${st==='locked'?'btn-green':'btn-danger'}" onclick="autoSaveCell('access_codes','code',${safeCode},'status','${st==='locked'?'active':'locked'}').then(()=>reloadCurrentTab())">${st==='locked'?'Mở':'Khóa'}</button>
           </div>
         </div>`;
@@ -767,7 +747,6 @@
       }).join('');
     }
 
-    // Luồng xử lý báo lỗi 2 chiều: Chưa xử lý (đỏ) -> Đã nhận lỗi (vàng) -> Khóa mail bên kho -> Đã xử lý (xanh)
     window.processMailError = async (errId, action) => {
       const row = state.rows.find(x => x.id === errId);
       if (!row) return;
@@ -799,7 +778,6 @@
       }
     };
 
-    // Phím tắt: Delete / Backspace (không trồi dòng) & Ctrl+Z (Undo)
     document.addEventListener('keydown', async (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !document.activeElement.readOnly) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -840,7 +818,6 @@
       }
     });
 
-    // Dán trực tiếp bằng Ctrl+V vào vùng đang bôi đen
     document.addEventListener('paste', async (e) => {
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) && !document.activeElement.readOnly) return;
       const b = getSelectionBounds();
@@ -880,7 +857,6 @@
       applySelectionUI();
     });
 
-    // Tạo 500 mã 4 ký tự: 1 ký tự đặc biệt (@#$%&()?+=) + 3 chữ dễ nhìn (không dùng số, bỏ I/l/O)
     function randomOneEasyCode() {
       const letters = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz';
       const special = '@#$%&()?+=';
@@ -933,7 +909,6 @@
       }
     };
 
-    window.copyGeneratedCodes = () => copyText(state.lastGenerated.join('\n'));
     window.downloadGeneratedCodes = () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([state.lastGenerated.join('\n')], { type: 'text/plain;charset=utf-8' }));

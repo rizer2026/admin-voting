@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Sheet RIZER</title>
+  <title>Admin Voting</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { margin: 0; background: #f8fafc; color: #0f172a; font-size: 13px; }
+    body { margin: 0; background: #f8fafc; color: #0f172a; font-size: 13px; user-select: none; }
+    input, textarea, select { user-select: text; }
     .hidden { display: none !important; }
 
     /* Login */
     .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .login-box { width: 100%; max-width: 340px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 20px; }
-    .login-box h2 { margin: 0 0 12px; font-size: 17px; color: #1e3a8a; }
+    .login-box h2 { margin: 0 0 12px; font-size: 18px; color: #1e3a8a; }
     .login-box label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px; color: #334155; }
     .login-box input { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
 
@@ -37,14 +38,16 @@
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
       padding: 8px 12px; background: #fff; border-bottom: 1px solid #cbd5e1;
     }
-    .brand { font-weight: 800; color: #1e3a8a; font-size: 14px; }
+    .brand { font-weight: 800; color: #1e3a8a; font-size: 15px; }
     .tab-title-banner {
       display: flex; align-items: center; gap: 8px;
       padding: 6px 12px; background: #eff6ff; border-bottom: 1px solid #bfdbfe;
       font-weight: 800; font-size: 14px; color: #1e3a8a;
     }
     .stat-pill { background: #dbeafe; border: 1px solid #93c5fd; color: #1e3a8a; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 12px; }
-    .dirty-pill { background: #fef9c3; border: 1px solid #fde047; color: #854d0e; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+    .save-pill { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+    .save-pill.saving { background: #fef9c3; border-color: #fde047; color: #854d0e; }
+    .save-pill.saved { background: #dcfce7; border-color: #86efac; color: #166534; }
     .sel-pill { background: #e0e7ff; border: 1px solid #a5b4fc; color: #3730a3; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 12px; }
     .spacer { flex: 1; }
 
@@ -55,24 +58,38 @@
     .toolbar input, .toolbar select { padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff; }
     .pager { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12px; color: #334155; }
 
+    /* Dropdown Menu */
+    .dropdown { position: relative; display: inline-block; }
+    .dropdown-menu {
+      position: absolute; top: 100%; left: 0; margin-top: 4px; z-index: 40;
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(15,23,42,.12); min-width: 190px; overflow: hidden;
+    }
+    .dropdown-menu button {
+      display: block; width: 100%; text-align: left; padding: 8px 12px;
+      border: none; background: #fff; font-size: 12px; font-weight: 600; color: #0f172a; cursor: pointer;
+    }
+    .dropdown-menu button:hover { background: #eff6ff; color: #1e3a8a; }
+
     /* Spreadsheet Grid */
     .grid-wrap { flex: 1; overflow: auto; background: #fff; }
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    th, td { border: 1px solid #cbd5e1; padding: 0; height: 29px; vertical-align: middle; }
+    th, td { border: 1px solid #cbd5e1; padding: 0; height: 29px; vertical-align: middle; position: relative; }
     th {
       position: sticky; top: 0; z-index: 2; background: #e2e8f0;
       font-weight: 700; font-size: 12px; color: #1e293b; text-align: left; padding: 4px 8px;
     }
     th.center, td.center { text-align: center; padding: 0; }
-    td.rownum { width: 42px; text-align: center; background: #f8fafc; color: #64748b; font-size: 11px; user-select: none; }
+    td.rownum { width: 42px; text-align: center; background: #f8fafc; color: #64748b; font-size: 11px; }
+    td.cell-selectable { cursor: cell; padding: 0; }
+    td.cell-selected { background: #dbeafe !important; box-shadow: inset 0 0 0 2px #2563eb; }
     td input[type="text"], td input[type="number"], td select {
       width: 100%; height: 100%; border: none; background: transparent;
       padding: 4px 7px; font-size: 12px; outline: none; color: inherit;
     }
-    td input:focus, td select:focus { background: #ffffff; box-shadow: inset 0 0 0 2px #2563eb; }
-    td.dirty { background: #fef08a !important; }
+    td input[readonly] { cursor: cell; }
+    td input:focus, td select:focus { background: #fff; box-shadow: inset 0 0 0 2px #2563eb; }
     td.dupe { background: #fecaca !important; color: #991b1b !important; font-weight: 700; }
-    tr.selected-row { outline: 2px solid #3b82f6; outline-offset: -2px; }
 
     /* Status colors like Google Sheet */
     .st-available, .st-active, .st-dismissed { background: #dcfce7; color: #166534; font-weight: 700; }
@@ -97,11 +114,23 @@
     .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.35); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 14px; }
     .modal { width: 100%; max-width: 540px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; }
     .modal h3 { margin: 0 0 8px; font-size: 15px; color: #1e3a8a; }
-    .paste-modes { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-    .paste-mode-btn { padding: 5px 10px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .paste-mode-btn.active { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
     .modal textarea { width: 100%; height: 220px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; font-family: monospace; font-size: 12px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+    /* Loading Overlay */
+    .status-overlay {
+      position: fixed; inset: 0; background: rgba(15,23,42,.28);
+      display: flex; align-items: center; justify-content: center; z-index: 100;
+    }
+    .status-box {
+      background: #fff; border: 2px solid #1e3a8a; border-radius: 12px;
+      padding: 16px 24px; min-width: 240px; text-align: center;
+      box-shadow: 0 10px 30px rgba(15,23,42,.18);
+    }
+    .status-box .title { font-weight: 800; font-size: 15px; color: #1e3a8a; }
+    .status-box .sub { margin-top: 6px; font-size: 12px; color: #475569; }
+    .status-box.done { border-color: #16a34a; }
+    .status-box.done .title { color: #166534; }
   </style>
 </head>
 <body>
@@ -109,7 +138,7 @@
   <!-- ĐĂNG NHẬP -->
   <div id="loginView" class="login-wrap">
     <div class="login-box">
-      <h2>Admin Sheet RIZER</h2>
+      <h2>Admin Voting</h2>
       <label>Email</label>
       <input id="admEmail" type="email" placeholder="admin@gmail.com" />
       <label>Mật khẩu</label>
@@ -122,41 +151,50 @@
   <!-- BẢNG TÍNH ADMIN -->
   <div id="appView" class="app hidden">
     <div class="topbar">
-      <span class="brand">RIZER Admin</span>
-      <span class="dirty-pill" id="dirtyBadge">0 ô chưa lưu</span>
-      <span class="sel-pill hidden" id="selBadge">Đã chọn 0 dòng</span>
+      <span class="brand">Admin Voting</span>
+      <span class="save-pill" id="saveStatus">Sẵn sàng</span>
+      <span class="sel-pill hidden" id="selBadge">0 ô đang chọn</span>
       <span class="spacer"></span>
       <span id="admEmailDisp" style="font-size:12px; color:#475569;"></span>
       <button class="btn" onclick="reloadCurrentTab()">Tải lại</button>
-      <button class="btn btn-primary" id="btnSave" onclick="saveDirty()">Lưu thay đổi</button>
       <button class="btn" onclick="exportCsv()">Xuất CSV</button>
       <button class="btn btn-danger" onclick="logoutAdmin()">Đăng xuất</button>
     </div>
 
     <!-- TIÊU ĐỀ TAB ĐANG MỞ -->
     <div class="tab-title-banner">
-      <span id="tabTitleText">Đang xem: Mail 24h</span>
+      <span id="tabTitleText">Mail 24h</span>
       <span class="stat-pill" id="statRatio">0/0</span>
       <span id="tabSubHint" style="font-size:12px; font-weight:500; color:#475569;"></span>
     </div>
 
     <div class="toolbar">
-      <input id="searchBox" type="text" placeholder="Tìm mail / mã / người nhận..." style="width:195px;" oninput="debounceReload()" />
+      <input id="searchBox" type="text" placeholder="Tìm mail / mã / người nhận..." style="width:190px;" oninput="debounceReload()" />
       <select id="statusFilter" onchange="state.page=0; reloadCurrentTab()">
         <option value="all">Tất cả trạng thái</option>
-        <option value="available">Còn trống (Xanh)</option>
+        <option value="available">Còn trống</option>
         <option value="assigned">Đã phát</option>
-        <option value="locked">Lỗi - Khóa (Đỏ)</option>
+        <option value="locked">Lỗi - Khóa</option>
       </select>
 
-      <button class="btn" id="btnPasteBoth" onclick="openPasteModal('both')" title="Dán cả Mail và Pass (email|pass)">+ Dán cả Mail &amp; Pass</button>
-      <button class="btn" id="btnPasteMail" onclick="openPasteModal('mail')" title="Chỉ dán danh sách Mail (mật khẩu trống)">+ Chỉ dán Mail</button>
-      <button class="btn" id="btnPastePass" onclick="openPasteModal('pass')" title="Chỉ dán Pass cho các dòng đang chọn">+ Chỉ dán Pass</button>
-      <button class="btn" id="btnPasteCode" onclick="openPasteModal('code')">+ Dán mã 4 ký tự</button>
-      <button class="btn" id="btnAddRow" onclick="addSingleRow()">+ Thêm 1 dòng</button>
+      <!-- 1 NÚT THÊM DÒNG MỚI GỌN -->
+      <div class="dropdown" id="addMenuWrap">
+        <button class="btn btn-primary" id="btnAddMenu" onclick="toggleAddMenu(event)">+ Thêm dòng mới ▾</button>
+        <div class="dropdown-menu hidden" id="addDropdown">
+          <button id="menuBoth" onclick="closeAddMenu(); openPasteModal('both')">Dán cả Mail &amp; Pass</button>
+          <button id="menuMail" onclick="closeAddMenu(); openPasteModal('mail')">Chỉ dán Mail</button>
+          <button id="menuPass" onclick="closeAddMenu(); openPasteModal('pass')">Chỉ dán Pass (vùng đang chọn)</button>
+          <button id="menuFile" onclick="closeAddMenu(); document.getElementById('fileInput').click()">Tải tệp .txt / .csv</button>
+          <button id="menuCode" onclick="closeAddMenu(); openPasteModal('code')">Dán danh sách mã có sẵn</button>
+          <button id="menuSingle" onclick="closeAddMenu(); addSingleRow()">Thêm 1 dòng lẻ</button>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept=".txt,.csv" class="hidden" onchange="handleFileImport(this)" />
+
+      <button class="btn btn-green" id="btnGen500" onclick="generate500Codes()">+ Tạo 500 mã</button>
       <button class="btn btn-warn" id="btnCheckDupe" onclick="checkDuplicateCodes()">Check trùng mã</button>
 
-      <!-- Thao tác nhiều dòng đang chọn -->
+      <!-- Thao tác nhanh trên vùng đang bôi đen -->
       <button class="btn btn-green hidden" id="btnBulkOpen" onclick="bulkSetStatus('open')">Mở (Xanh)</button>
       <button class="btn btn-danger hidden" id="btnBulkLock" onclick="bulkSetStatus('lock')">Khóa (Đỏ)</button>
       <button class="btn btn-danger hidden" id="btnBulkDelete" onclick="bulkDelete()">Xóa đã chọn</button>
@@ -168,7 +206,7 @@
       </div>
     </div>
 
-    <div class="grid-wrap">
+    <div class="grid-wrap" id="gridWrap">
       <table>
         <thead id="gridHead"></thead>
         <tbody id="gridBody"></tbody>
@@ -182,13 +220,34 @@
   <div id="pasteModal" class="modal-bg hidden">
     <div class="modal">
       <h3 id="pasteTitle">Dán hàng loạt</h3>
-      <div id="pasteHint" style="margin:0 0 8px; font-size:12px; color:#334155; background:#f1f5f9; padding:8px; border-radius:6px;"></div>
+      <div id="pasteHint" style="margin:0 0 8px; font-size:12px; color:#334155; background:#f1f5f9; padding:7px 10px; border-radius:6px;"></div>
       <textarea id="pasteArea"></textarea>
       <div id="pasteMsg" class="msg"></div>
       <div class="modal-actions">
         <button class="btn" onclick="closePasteModal()">Đóng</button>
-        <button class="btn btn-primary" id="btnDoPaste" onclick="submitPaste()">Thực hiện nạp</button>
+        <button class="btn btn-primary" id="btnDoPaste" onclick="submitPaste()">Nạp dữ liệu</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL KẾT QUẢ 500 MÃ -->
+  <div id="genModal" class="modal-bg hidden">
+    <div class="modal">
+      <h3 id="genTitle">Đã tạo 500 mã mới</h3>
+      <textarea id="genArea" readonly></textarea>
+      <div class="modal-actions">
+        <button class="btn" onclick="copyGeneratedCodes()">Copy tất cả</button>
+        <button class="btn btn-green" onclick="downloadGeneratedCodes()">Tải .txt</button>
+        <button class="btn btn-primary" onclick="document.getElementById('genModal').classList.add('hidden')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY TRẠNG THÁI (ĐANG TẢI -> HOÀN THÀNH) -->
+  <div id="statusOverlay" class="status-overlay hidden">
+    <div class="status-box" id="statusBox">
+      <div class="title" id="statusTitle">Đang tải...</div>
+      <div class="sub" id="statusSub">Vui lòng chờ</div>
     </div>
   </div>
 
@@ -214,13 +273,16 @@
       tab: TABS[0],
       page: 0,
       rows: [],
-      dirty: new Map(),
       selectedIds: new Set(),
-      lastCheckedIdx: null,
       duplicateCodes: new Set(),
       pasteMode: 'both',
       total: 0,
-      used: 0
+      used: 0,
+      // Drag selection (bôi đen theo ô/cột)
+      isDragging: false,
+      selStart: null, // { r, c }
+      selEnd: null,   // { r, c }
+      lastGenerated: []
     };
 
     let searchTimer = null;
@@ -229,25 +291,99 @@
       searchTimer = setTimeout(() => { state.page = 0; reloadCurrentTab(); }, 300);
     };
 
+    function showOverlay(title, sub = '', done = false) {
+      const ov = document.getElementById('statusOverlay');
+      const box = document.getElementById('statusBox');
+      document.getElementById('statusTitle').textContent = title;
+      document.getElementById('statusSub').textContent = sub;
+      box.classList.toggle('done', done);
+      ov.classList.remove('hidden');
+    }
+    function hideOverlay(delay = 0) {
+      if (delay > 0) setTimeout(() => document.getElementById('statusOverlay').classList.add('hidden'), delay);
+      else document.getElementById('statusOverlay').classList.add('hidden');
+    }
+
+    function setSaveStatus(type, text) {
+      const el = document.getElementById('saveStatus');
+      el.className = 'save-pill ' + (type || '');
+      el.textContent = text;
+    }
+
     function showMsg(id, ok, text) {
       const el = document.getElementById(id);
       el.className = 'msg show ' + (ok ? 'ok' : 'err');
       el.textContent = text;
     }
 
-    function updateDirtyUI() {
-      document.getElementById('dirtyBadge').textContent = `${state.dirty.size} ô chưa lưu`;
+    window.toggleAddMenu = (e) => {
+      e.stopPropagation();
+      const dd = document.getElementById('addDropdown');
+      const isMail = state.tab.kind === 'mail';
+      const isCode = state.tab.kind === 'code';
+      document.getElementById('menuBoth').classList.toggle('hidden', !isMail);
+      document.getElementById('menuMail').classList.toggle('hidden', !isMail);
+      document.getElementById('menuPass').classList.toggle('hidden', !isMail);
+      document.getElementById('menuFile').classList.toggle('hidden', !isMail);
+      document.getElementById('menuCode').classList.toggle('hidden', !isCode);
+      dd.classList.toggle('hidden');
+    };
+    window.closeAddMenu = () => document.getElementById('addDropdown').classList.add('hidden');
+    document.addEventListener('click', () => closeAddMenu());
+
+    function getSelectionBounds() {
+      if (!state.selStart || !state.selEnd) return null;
+      return {
+        r1: Math.min(state.selStart.r, state.selEnd.r),
+        r2: Math.max(state.selStart.r, state.selEnd.r),
+        c1: Math.min(state.selStart.c, state.selEnd.c),
+        c2: Math.max(state.selStart.c, state.selEnd.c)
+      };
     }
 
-    function updateSelectionUI() {
-      const n = state.selectedIds.size;
-      const selBadge = document.getElementById('selBadge');
-      selBadge.classList.toggle('hidden', n === 0);
-      selBadge.textContent = `Đã chọn ${n} dòng`;
-      document.getElementById('btnBulkOpen').classList.toggle('hidden', n === 0 || state.tab.kind === 'error');
-      document.getElementById('btnBulkLock').classList.toggle('hidden', n === 0 || state.tab.kind === 'error');
-      document.getElementById('btnBulkDelete').classList.toggle('hidden', n === 0);
+    function applyDragSelectionStyles() {
+      state.selectedIds.clear();
+      document.querySelectorAll('td.cell-selected').forEach(td => td.classList.remove('cell-selected'));
+      const b = getSelectionBounds();
+      let cellCount = 0;
+      if (b) {
+        for (let r = b.r1; r <= b.r2; r++) {
+          const row = state.rows[r];
+          if (row) state.selectedIds.add(String(row.id ?? row.code));
+          for (let c = b.c1; c <= b.c2; c++) {
+            const td = document.querySelector(`td[data-r="${r}"][data-c="${c}"]`);
+            if (td) { td.classList.add('cell-selected'); cellCount++; }
+          }
+        }
+      }
+      const badge = document.getElementById('selBadge');
+      badge.classList.toggle('hidden', cellCount === 0);
+      if (cellCount > 0) {
+        const colLabel = (state.tab.kind === 'mail')
+          ? (b.c1 === 0 && b.c2 === 0 ? 'Email' : b.c1 === 1 && b.c2 === 1 ? 'Pass' : 'Email & Pass')
+          : `${b.c2 - b.c1 + 1} cột`;
+        badge.textContent = `Đã chọn ${b.r2 - b.r1 + 1} dòng (${colLabel})`;
+      }
+      const hasSel = state.selectedIds.size > 0;
+      document.getElementById('btnBulkOpen').classList.toggle('hidden', !hasSel || state.tab.kind === 'error');
+      document.getElementById('btnBulkLock').classList.toggle('hidden', !hasSel || state.tab.kind === 'error');
+      document.getElementById('btnBulkDelete').classList.toggle('hidden', !hasSel);
     }
+
+    document.addEventListener('mouseup', () => { state.isDragging = false; });
+
+    window.onCellMouseDown = (r, c, e) => {
+      if (e.button !== 0 || e.target.tagName === 'SELECT') return;
+      state.isDragging = true;
+      state.selStart = { r, c };
+      state.selEnd = { r, c };
+      applyDragSelectionStyles();
+    };
+    window.onCellMouseEnter = (r, c) => {
+      if (!state.isDragging) return;
+      state.selEnd = { r, c };
+      applyDragSelectionStyles();
+    };
 
     function buildTabs() {
       document.getElementById('sheetTabs').innerHTML = TABS.map(t =>
@@ -256,13 +392,10 @@
     }
 
     window.switchTab = async (tabId) => {
-      if (state.dirty.size > 0 && !confirm(`Còn ${state.dirty.size} ô chưa lưu. Chuyển tab sẽ mất tạm, tiếp tục?`)) return;
-      state.dirty.clear();
       state.selectedIds.clear();
-      state.lastCheckedIdx = null;
+      state.selStart = null;
+      state.selEnd = null;
       state.duplicateCodes.clear();
-      updateDirtyUI();
-      updateSelectionUI();
       state.tab = TABS.find(t => t.id === tabId) || TABS[0];
       state.page = 0;
       document.getElementById('searchBox').value = '';
@@ -310,8 +443,8 @@
       const next = Math.min(maxPage, Math.max(0, state.page + delta));
       if (next === state.page) return;
       state.page = next;
-      state.selectedIds.clear();
-      updateSelectionUI();
+      state.selStart = null;
+      state.selEnd = null;
       reloadCurrentTab();
     };
 
@@ -322,140 +455,110 @@
       const from = state.page * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      document.getElementById('tabTitleText').textContent = `Đang xem: ${t.label}`;
+      showOverlay('Đang tải...', t.label);
+
+      document.getElementById('tabTitleText').textContent = t.label;
       document.getElementById('tabSubHint').textContent =
-        t.kind === 'code' ? (t.role === '24h' ? '(Mã 4 ký tự số + ký tự đặc biệt • Không dùng tên Zalo)' : '(Mã 4 ký tự số + ký tự đặc biệt • Có tên Zalo)')
-        : t.kind === 'mail' ? '(Giữ Shift + tích ô để chọn nhanh nhiều dòng)'
-        : '(Xanh: Không lỗi • Đỏ: Xác nhận lỗi • Vàng: Chưa xử lý)';
+        t.kind === 'mail' ? 'Kéo chuột bôi đen ô để chọn vùng Mail / Pass • Double-click để sửa'
+        : t.kind === 'code' ? (t.role === '24h' ? 'Mã 4 ký tự • Không có cột Zalo' : 'Mã 4 ký tự • Có cột Zalo')
+        : 'Xanh: Không lỗi • Đỏ: Xác nhận lỗi • Vàng: Chưa xử lý';
 
       document.getElementById('statusFilter').classList.toggle('hidden', t.kind !== 'mail');
-      document.getElementById('btnPasteBoth').classList.toggle('hidden', t.kind !== 'mail');
-      document.getElementById('btnPasteMail').classList.toggle('hidden', t.kind !== 'mail');
-      document.getElementById('btnPastePass').classList.toggle('hidden', t.kind !== 'mail');
-      document.getElementById('btnPasteCode').classList.toggle('hidden', t.kind !== 'code');
+      document.getElementById('addMenuWrap').classList.toggle('hidden', t.kind === 'error');
+      document.getElementById('btnGen500').classList.toggle('hidden', t.kind !== 'code');
       document.getElementById('btnCheckDupe').classList.toggle('hidden', t.kind !== 'code');
-      document.getElementById('btnAddRow').classList.toggle('hidden', t.kind === 'error');
 
-      if (t.kind === 'mail') {
-        const [{ count: tot }, { count: usd }] = await Promise.all([
-          supabase.from('mails').select('*', { count: 'exact', head: true }).eq('pool', t.id),
-          supabase.from('mails').select('*', { count: 'exact', head: true }).eq('pool', t.id).in('status', ['assigned', 'locked'])
-        ]);
-        state.total = tot || 0;
-        state.used = usd || 0;
-        let req = supabase.from('mails').select('*').eq('pool', t.id).order('id', { ascending: true }).range(from, to);
-        if (st !== 'all') req = req.eq('status', st);
-        if (q) req = req.or(`email.ilike.%${q}%,assigned_receiver.ilike.%${q}%,assigned_code.ilike.%${q}%`);
-        const { data } = await req;
-        state.rows = data || [];
-        renderMailGrid();
-      } else if (t.kind === 'code') {
-        const { count: tot } = await supabase.from('access_codes').select('*', { count: 'exact', head: true }).eq('role', t.role);
-        state.total = tot || 0;
-        let req = supabase.from('access_codes').select('*').eq('role', t.role).order('created_at', { ascending: false }).range(from, to);
-        if (q) req = req.or(t.role === 'vv' ? `code.ilike.%${q}%,zalo.ilike.%${q}%,thread_name.ilike.%${q}%` : `code.ilike.%${q}%,thread_name.ilike.%${q}%`);
-        const { data } = await req;
-        state.rows = data || [];
-        renderCodeGrid();
-      } else {
-        const { count: tot } = await supabase.from('mail_errors').select('*', { count: 'exact', head: true });
-        state.total = tot || 0;
-        let req = supabase.from('mail_errors').select('*').order('id', { ascending: false }).range(from, to);
-        if (q) req = req.or(`email.ilike.%${q}%,pool.ilike.%${q}%`);
-        const { data } = await req;
-        state.rows = data || [];
-        renderErrorGrid();
-      }
-
-      document.getElementById('statRatio').textContent = t.kind === 'mail' ? `${state.used}/${state.total}` : `${state.total} dòng`;
-      document.getElementById('pageInfo').textContent = `Trang ${state.page + 1}/${Math.max(1, Math.ceil(state.total / PAGE_SIZE))}`;
-      updateSelectionUI();
-    };
-
-    window.toggleRowCheck = (idx, id, checked, ev) => {
-      if (ev && ev.shiftKey && state.lastCheckedIdx !== null) {
-        const [a, b] = [Math.min(state.lastCheckedIdx, idx), Math.max(state.lastCheckedIdx, idx)];
-        for (let i = a; i <= b; i++) {
-          const rid = state.rows[i]?.id ?? state.rows[i]?.code;
-          if (rid !== undefined) {
-            if (checked) state.selectedIds.add(String(rid));
-            else state.selectedIds.delete(String(rid));
-          }
+      try {
+        if (t.kind === 'mail') {
+          const [{ count: tot }, { count: usd }] = await Promise.all([
+            supabase.from('mails').select('*', { count: 'exact', head: true }).eq('pool', t.id),
+            supabase.from('mails').select('*', { count: 'exact', head: true }).eq('pool', t.id).in('status', ['assigned', 'locked'])
+          ]);
+          state.total = tot || 0;
+          state.used = usd || 0;
+          let req = supabase.from('mails').select('*').eq('pool', t.id).order('id', { ascending: true }).range(from, to);
+          if (st !== 'all') req = req.eq('status', st);
+          if (q) req = req.or(`email.ilike.%${q}%,assigned_receiver.ilike.%${q}%,assigned_code.ilike.%${q}%`);
+          const { data } = await req;
+          state.rows = data || [];
+          renderMailGrid();
+        } else if (t.kind === 'code') {
+          const { count: tot } = await supabase.from('access_codes').select('*', { count: 'exact', head: true }).eq('role', t.role);
+          state.total = tot || 0;
+          let req = supabase.from('access_codes').select('*').eq('role', t.role).order('created_at', { ascending: false }).range(from, to);
+          if (q) req = req.or(t.role === 'vv' ? `code.ilike.%${q}%,zalo.ilike.%${q}%,thread_name.ilike.%${q}%` : `code.ilike.%${q}%,thread_name.ilike.%${q}%`);
+          const { data } = await req;
+          state.rows = data || [];
+          renderCodeGrid();
+        } else {
+          const { count: tot } = await supabase.from('mail_errors').select('*', { count: 'exact', head: true });
+          state.total = tot || 0;
+          let req = supabase.from('mail_errors').select('*').order('id', { ascending: false }).range(from, to);
+          if (q) req = req.or(`email.ilike.%${q}%,pool.ilike.%${q}%`);
+          const { data } = await req;
+          state.rows = data || [];
+          renderErrorGrid();
         }
-      } else {
-        if (checked) state.selectedIds.add(String(id));
-        else state.selectedIds.delete(String(id));
+
+        document.getElementById('statRatio').textContent = t.kind === 'mail' ? `${state.used}/${state.total}` : `${state.total} dòng`;
+        document.getElementById('pageInfo').textContent = `Trang ${state.page + 1}/${Math.max(1, Math.ceil(state.total / PAGE_SIZE))}`;
+        applyDragSelectionStyles();
+      } finally {
+        hideOverlay();
       }
-      state.lastCheckedIdx = idx;
-      if (state.tab.kind === 'mail') renderMailGrid();
-      else if (state.tab.kind === 'code') renderCodeGrid();
-      else renderErrorGrid();
-      updateSelectionUI();
     };
 
-    window.toggleAllRows = (checked) => {
-      state.selectedIds.clear();
-      if (checked) {
-        state.rows.forEach(r => state.selectedIds.add(String(r.id ?? r.code)));
+    window.autoSaveCell = async (table, pkCol, pkVal, field, value, el) => {
+      setSaveStatus('saving', 'Đang lưu...');
+      const { error } = await supabase.from(table).update({ [field]: value }).eq(pkCol, pkVal);
+      if (error) {
+        setSaveStatus('', 'Lỗi lưu');
+        return alert('Lỗi lưu dữ liệu: ' + error.message);
       }
-      if (state.tab.kind === 'mail') renderMailGrid();
-      else if (state.tab.kind === 'code') renderCodeGrid();
-      else renderErrorGrid();
-      updateSelectionUI();
+      if (el && field === 'status') {
+        el.className = `st-${value}`;
+        el.parentElement.className = `st-${value}`;
+        const tr = el.closest('tr');
+        if (tr) tr.classList.toggle('row-locked', value === 'locked' || value === 'confirmed');
+      }
+      setSaveStatus('saved', 'Đã lưu');
     };
-
-    function markDirty(table, pkCol, pkVal, field, value, el) {
-      const key = `${table}:${pkVal}`;
-      const cur = state.dirty.get(key) || { table, pkCol, pkVal, patch: {} };
-      cur.patch[field] = value;
-      state.dirty.set(key, cur);
-      if (el) {
-        el.parentElement.classList.add('dirty');
-        if (field === 'status') {
-          el.className = `st-${value}`;
-          const tr = el.closest('tr');
-          if (tr) tr.classList.toggle('row-locked', value === 'locked');
-        }
-      }
-      updateDirtyUI();
-    }
-    window.markDirty = markDirty;
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
     function renderMailGrid() {
-      const allChecked = state.rows.length > 0 && state.rows.every(r => state.selectedIds.has(String(r.id)));
       document.getElementById('gridHead').innerHTML = `
         <tr>
-          <th class="center" style="width:34px;"><input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleAllRows(this.checked)"></th>
           <th style="width:42px;">#</th>
           <th style="width:240px;">Email</th>
           <th style="width:150px;">Mật khẩu</th>
-          <th style="width:120px;">Trạng thái</th>
+          <th style="width:115px;">Trạng thái</th>
           <th style="width:150px;">Người nhận</th>
           <th style="width:90px;">Mã</th>
           <th style="width:145px;">Thời gian phát</th>
         </tr>`;
       document.getElementById('gridBody').innerHTML = state.rows.map((r, i) => {
-        const checked = state.selectedIds.has(String(r.id));
         const st = r.status || 'available';
         return `
-        <tr class="${st === 'locked' ? 'row-locked' : ''} ${checked ? 'selected-row' : ''}">
-          <td class="center"><input type="checkbox" ${checked ? 'checked' : ''} onclick="toggleRowCheck(${i}, '${r.id}', this.checked, event)"></td>
+        <tr class="${st === 'locked' ? 'row-locked' : ''}">
           <td class="rownum">${state.page * PAGE_SIZE + i + 1}</td>
-          <td><input type="text" value="${esc(r.email)}" onchange="markDirty('mails','id',${r.id},'email',this.value.trim(),this)"></td>
-          <td><input type="text" value="${esc(r.password)}" onchange="markDirty('mails','id',${r.id},'password',this.value,this)"></td>
+          <td class="cell-selectable" data-r="${i}" data-c="0" onmousedown="onCellMouseDown(${i},0,event)" onmouseenter="onCellMouseEnter(${i},0)">
+            <input type="text" value="${esc(r.email)}" readonly ondblclick="this.readOnly=false;this.focus()" onblur="this.readOnly=true" onchange="autoSaveCell('mails','id',${r.id},'email',this.value.trim().toLowerCase(),this)">
+          </td>
+          <td class="cell-selectable" data-r="${i}" data-c="1" onmousedown="onCellMouseDown(${i},1,event)" onmouseenter="onCellMouseEnter(${i},1)">
+            <input type="text" value="${esc(r.password)}" readonly ondblclick="this.readOnly=false;this.focus()" onblur="this.readOnly=true" onchange="autoSaveCell('mails','id',${r.id},'password',this.value,this)">
+          </td>
           <td class="st-${st}">
-            <select class="st-${st}" onchange="markDirty('mails','id',${r.id},'status',this.value,this)">
+            <select class="st-${st}" onchange="autoSaveCell('mails','id',${r.id},'status',this.value,this)">
               <option value="available" ${st==='available'?'selected':''}>Còn trống</option>
               <option value="assigned" ${st==='assigned'?'selected':''}>Đã phát</option>
               <option value="locked" ${st==='locked'?'selected':''}>Lỗi - Khóa</option>
             </select>
           </td>
-          <td><input type="text" value="${esc(r.assigned_receiver)}" onchange="markDirty('mails','id',${r.id},'assigned_receiver',this.value,this)"></td>
-          <td><input type="text" value="${esc(r.assigned_code)}" onchange="markDirty('mails','id',${r.id},'assigned_code',this.value,this)"></td>
+          <td><input type="text" value="${esc(r.assigned_receiver)}" onchange="autoSaveCell('mails','id',${r.id},'assigned_receiver',this.value,this)"></td>
+          <td><input type="text" value="${esc(r.assigned_code)}" onchange="autoSaveCell('mails','id',${r.id},'assigned_code',this.value,this)"></td>
           <td><input type="text" value="${r.assigned_at ? new Date(r.assigned_at).toLocaleString('vi-VN') : ''}" readonly></td>
         </tr>`;
       }).join('');
@@ -463,33 +566,32 @@
 
     function renderCodeGrid() {
       const isVv = state.tab.role === 'vv';
-      const allChecked = state.rows.length > 0 && state.rows.every(r => state.selectedIds.has(String(r.code)));
       document.getElementById('gridHead').innerHTML = `
         <tr>
-          <th class="center" style="width:34px;"><input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleAllRows(this.checked)"></th>
           <th style="width:42px;">#</th>
           <th style="width:110px;">Mã (4 ký tự)</th>
           ${isVv ? '<th style="width:160px;">Tên Zalo</th>' : ''}
           <th style="width:160px;">Tên Threads</th>
           <th style="width:200px;">Link Threads</th>
-          <th style="width:80px;">Đã lấy</th>
-          <th style="width:120px;">Trạng thái</th>
+          <th style="width:75px;">Đã lấy</th>
+          <th style="width:115px;">Trạng thái</th>
         </tr>`;
       document.getElementById('gridBody').innerHTML = state.rows.map((r, i) => {
-        const checked = state.selectedIds.has(String(r.code));
         const st = r.status || 'active';
-        const isDupe = state.duplicateCodes.has(String(r.code).trim().toUpperCase());
+        const isDupe = state.duplicateCodes.has(String(r.code).trim().toLowerCase());
+        const safeCode = JSON.stringify(r.code).replace(/"/g, '&quot;');
         return `
-        <tr class="${st === 'locked' ? 'row-locked' : ''} ${checked ? 'selected-row' : ''}">
-          <td class="center"><input type="checkbox" ${checked ? 'checked' : ''} onclick="toggleRowCheck(${i}, '${esc(r.code)}', this.checked, event)"></td>
+        <tr class="${st === 'locked' ? 'row-locked' : ''}">
           <td class="rownum">${state.page * PAGE_SIZE + i + 1}</td>
-          <td class="${isDupe ? 'dupe' : ''}"><input type="text" value="${esc(r.code)}" readonly></td>
-          ${isVv ? `<td><input type="text" value="${esc(r.zalo)}" onchange="markDirty('access_codes','code','${esc(r.code)}','zalo',this.value,this)"></td>` : ''}
-          <td><input type="text" value="${esc(r.thread_name)}" onchange="markDirty('access_codes','code','${esc(r.code)}','thread_name',this.value,this)"></td>
-          <td><input type="text" value="${esc(r.thread_link)}" onchange="markDirty('access_codes','code','${esc(r.code)}','thread_link',this.value,this)"></td>
-          <td><input type="number" value="${r.taken_count || 0}" onchange="markDirty('access_codes','code','${esc(r.code)}','taken_count',Number(this.value||0),this)"></td>
+          <td class="cell-selectable ${isDupe ? 'dupe' : ''}" data-r="${i}" data-c="0" onmousedown="onCellMouseDown(${i},0,event)" onmouseenter="onCellMouseEnter(${i},0)">
+            <input type="text" value="${esc(r.code)}" readonly>
+          </td>
+          ${isVv ? `<td><input type="text" value="${esc(r.zalo)}" onchange="autoSaveCell('access_codes','code',${safeCode},'zalo',this.value,this)"></td>` : ''}
+          <td><input type="text" value="${esc(r.thread_name)}" onchange="autoSaveCell('access_codes','code',${safeCode},'thread_name',this.value,this)"></td>
+          <td><input type="text" value="${esc(r.thread_link)}" onchange="autoSaveCell('access_codes','code',${safeCode},'thread_link',this.value,this)"></td>
+          <td><input type="number" value="${r.taken_count || 0}" onchange="autoSaveCell('access_codes','code',${safeCode},'taken_count',Number(this.value||0),this)"></td>
           <td class="st-${st}">
-            <select class="st-${st}" onchange="markDirty('access_codes','code','${esc(r.code)}','status',this.value,this)">
+            <select class="st-${st}" onchange="autoSaveCell('access_codes','code',${safeCode},'status',this.value,this)">
               <option value="active" ${st==='active'?'selected':''}>Đang mở</option>
               <option value="locked" ${st==='locked'?'selected':''}>Đã khóa</option>
             </select>
@@ -499,29 +601,25 @@
     }
 
     function renderErrorGrid() {
-      const allChecked = state.rows.length > 0 && state.rows.every(r => state.selectedIds.has(String(r.id)));
       document.getElementById('gridHead').innerHTML = `
         <tr>
-          <th class="center" style="width:34px;"><input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleAllRows(this.checked)"></th>
           <th style="width:42px;">#</th>
           <th style="width:150px;">Kho</th>
           <th style="width:240px;">Email lỗi</th>
           <th style="width:180px;">Lý do</th>
-          <th style="width:135px;">Trạng thái</th>
-          <th style="width:150px;">Thời gian</th>
+          <th style="width:130px;">Trạng thái</th>
+          <th style="width:145px;">Thời gian</th>
         </tr>`;
       document.getElementById('gridBody').innerHTML = state.rows.map((r, i) => {
-        const checked = state.selectedIds.has(String(r.id));
         const st = r.status || 'pending';
         return `
-        <tr class="${st === 'confirmed' ? 'row-locked' : ''} ${checked ? 'selected-row' : ''}">
-          <td class="center"><input type="checkbox" ${checked ? 'checked' : ''} onclick="toggleRowCheck(${i}, '${r.id}', this.checked, event)"></td>
+        <tr class="${st === 'confirmed' ? 'row-locked' : ''}">
           <td class="rownum">${state.page * PAGE_SIZE + i + 1}</td>
-          <td><input type="text" value="${esc(r.pool)}" readonly></td>
+          <td class="cell-selectable" data-r="${i}" data-c="0" onmousedown="onCellMouseDown(${i},0,event)" onmouseenter="onCellMouseEnter(${i},0)"><input type="text" value="${esc(r.pool)}" readonly></td>
           <td><input type="text" value="${esc(r.email)}" readonly></td>
           <td><input type="text" value="${esc(r.reason)}" readonly></td>
           <td class="st-${st}">
-            <select class="st-${st}" onchange="markDirty('mail_errors','id',${r.id},'status',this.value,this)">
+            <select class="st-${st}" onchange="autoSaveCell('mail_errors','id',${r.id},'status',this.value,this)">
               <option value="pending" ${st==='pending'?'selected':''}>Chưa xử lý</option>
               <option value="confirmed" ${st==='confirmed'?'selected':''}>Xác nhận lỗi</option>
               <option value="dismissed" ${st==='dismissed'?'selected':''}>Không lỗi</option>
@@ -532,120 +630,209 @@
       }).join('');
     }
 
+    // Dán nhanh trực tiếp bằng Ctrl+V vào vùng đang bôi đen
+    document.addEventListener('paste', async (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) && !document.activeElement.readOnly) return;
+      if (state.tab.kind !== 'mail') return;
+      const b = getSelectionBounds();
+      if (!b) return;
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData('text') || '';
+      const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+
+      showOverlay('Đang nạp...', `Đang dán ${lines.length} dòng`);
+      try {
+        if (b.c1 === 1 && b.c2 === 1) {
+          for (let i = 0; i < lines.length && (b.r1 + i) < state.rows.length; i++) {
+            await supabase.from('mails').update({ password: lines[i] }).eq('id', state.rows[b.r1 + i].id);
+          }
+        } else if (b.c1 === 0 && b.c2 === 0) {
+          const rows = lines.map(l => ({ pool: state.tab.id, email: l.split(/[|\t,;]/)[0].trim().toLowerCase(), password: '' }))
+            .filter(r => r.email && r.email.includes('@'));
+          await supabase.from('mails').upsert(rows, { onConflict: 'pool,email', ignoreDuplicates: true });
+        } else {
+          const rows = lines.map(l => {
+            const p = l.split(/[|\t,;]/).map(s => s.trim());
+            return { pool: state.tab.id, email: (p[0] || '').toLowerCase(), password: p[1] || '' };
+          }).filter(r => r.email && r.email.includes('@'));
+          await supabase.from('mails').upsert(rows, { onConflict: 'pool,email', ignoreDuplicates: true });
+        }
+        showOverlay('Hoàn thành', `Đã dán ${lines.length} dòng`, true);
+        hideOverlay(900);
+        await reloadCurrentTab();
+      } catch (err) {
+        hideOverlay();
+        alert(err.message);
+      }
+    });
+
+    // TẠO 500 MÃ 4 KÝ TỰ (HOA + THƯỜNG + SỐ + KÝ TỰ ĐẶC BIỆT DỄ GÕ) + TỰ SINH BÙ
+    function randomOneCode() {
+      const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const lower = 'abcdefghijkmnpqrstuvwxyz';
+      const digits = '23456789';
+      const special = '@#$%!?*+-_';
+      const pick = (s) => s[Math.floor(Math.random() * s.length)];
+      const chars = [pick(upper), pick(lower), pick(digits), pick(special)];
+      for (let i = chars.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+      }
+      return chars.join('');
+    }
+
+    window.generate500Codes = async () => {
+      if (state.tab.kind !== 'code') return;
+      const TARGET = 500;
+      showOverlay('Đang tạo 500 mã...', 'Đang kiểm tra mã trùng trên hệ thống');
+      try {
+        const { data: existing, error: qErr } = await supabase.from('access_codes').select('code');
+        if (qErr) throw qErr;
+        const usedLower = new Set((existing || []).map(x => String(x.code || '').trim().toLowerCase()));
+
+        const created = [];
+        let guard = 0;
+        while (created.length < TARGET && guard < 100000) {
+          guard++;
+          const c = randomOneCode();
+          const key = c.toLowerCase();
+          if (usedLower.has(key)) continue;
+          usedLower.add(key);
+          created.push(c);
+        }
+
+        const CHUNK = 200;
+        for (let i = 0; i < created.length; i += CHUNK) {
+          const slice = created.slice(i, i + CHUNK).map(code => ({
+            code,
+            role: state.tab.role,
+            zalo: '',
+            thread_name: '',
+            thread_link: '',
+            status: 'active'
+          }));
+          showOverlay('Đang nạp mã...', `${Math.min(i + CHUNK, created.length)}/${created.length}`);
+          const { error } = await supabase.from('access_codes').insert(slice);
+          if (error) throw error;
+        }
+
+        state.lastGenerated = created;
+        document.getElementById('genTitle').textContent = `Hoàn thành: đã tạo ${created.length} mã (${state.tab.label})`;
+        document.getElementById('genArea').value = created.join('\n');
+        document.getElementById('genModal').classList.remove('hidden');
+        showOverlay('Hoàn thành', `Đã tạo ${created.length} mã mới`, true);
+        hideOverlay(900);
+        await reloadCurrentTab();
+      } catch (e) {
+        hideOverlay();
+        alert('Lỗi tạo mã: ' + e.message);
+      }
+    };
+
+    window.copyGeneratedCodes = () => {
+      navigator.clipboard.writeText(state.lastGenerated.join('\n')).then(() => alert(`Đã copy ${state.lastGenerated.length} mã!`));
+    };
+    window.downloadGeneratedCodes = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([state.lastGenerated.join('\n')], { type: 'text/plain;charset=utf-8' }));
+      a.download = `500_ma_${state.tab.role}.txt`;
+      a.click();
+    };
+
     window.checkDuplicateCodes = async () => {
+      showOverlay('Đang quét trùng...', 'Đang kiểm tra cả 2 tab');
       const { data, error } = await supabase.from('access_codes').select('code, role');
-      if (error) return alert('Lỗi kiểm tra trùng: ' + error.message);
+      hideOverlay();
+      if (error) return alert('Lỗi: ' + error.message);
       const map = new Map();
       (data || []).forEach(r => {
-        const c = String(r.code || '').trim().toUpperCase();
-        if (!c) return;
-        const arr = map.get(c) || [];
-        arr.push(r.role);
-        map.set(c, arr);
+        const k = String(r.code || '').trim().toLowerCase();
+        if (!k) return;
+        const arr = map.get(k) || [];
+        arr.push(`${r.code} (${r.role})`);
+        map.set(k, arr);
       });
       state.duplicateCodes.clear();
       const dupes = [];
-      for (const [c, roles] of map.entries()) {
-        if (roles.length > 1) {
-          state.duplicateCodes.add(c);
-          dupes.push(`${c} (${roles.join(', ')})`);
-        }
+      for (const [k, arr] of map.entries()) {
+        if (arr.length > 1) { state.duplicateCodes.add(k); dupes.push(arr.join(' / ')); }
       }
       renderCodeGrid();
-      alert(dupes.length === 0
-        ? 'Không có mã nào bị trùng (đã quét cả Mã 24h và Mã VV).'
-        : `Phát hiện ${dupes.length} mã bị trùng (đã bôi đỏ):\n${dupes.join('\n')}`);
+      alert(dupes.length === 0 ? 'Không có mã nào bị trùng.' : `Phát hiện ${dupes.length} nhóm trùng:\n${dupes.join('\n')}`);
     };
 
     window.bulkSetStatus = async (mode) => {
       const ids = Array.from(state.selectedIds);
       if (!ids.length) return;
+      showOverlay('Đang cập nhật...', `${ids.length} dòng`);
       if (state.tab.kind === 'mail') {
-        const st = mode === 'open' ? 'available' : 'locked';
-        const { error } = await supabase.from('mails').update({ status: st }).in('id', ids.map(Number));
-        if (error) return alert(error.message);
+        await supabase.from('mails').update({ status: mode === 'open' ? 'available' : 'locked' }).in('id', ids.map(Number));
       } else if (state.tab.kind === 'code') {
-        const st = mode === 'open' ? 'active' : 'locked';
-        const { error } = await supabase.from('access_codes').update({ status: st }).in('code', ids);
-        if (error) return alert(error.message);
+        await supabase.from('access_codes').update({ status: mode === 'open' ? 'active' : 'locked' }).in('code', ids);
       }
-      state.selectedIds.clear();
+      showOverlay('Hoàn thành', `Đã cập nhật ${ids.length} dòng`, true);
+      hideOverlay(700);
       reloadCurrentTab();
     };
 
     window.bulkDelete = async () => {
       const ids = Array.from(state.selectedIds);
-      if (!ids.length || !confirm(`Xóa vĩnh viễn ${ids.length} dòng đã chọn?`)) return;
-      let err = null;
-      if (state.tab.kind === 'mail') ({ error: err } = await supabase.from('mails').delete().in('id', ids.map(Number)));
-      else if (state.tab.kind === 'code') ({ error: err } = await supabase.from('access_codes').delete().in('code', ids));
-      else ({ error: err } = await supabase.from('mail_errors').delete().in('id', ids.map(Number)));
-      if (err) return alert(err.message);
+      if (!ids.length || !confirm(`Xóa ${ids.length} dòng đã chọn?`)) return;
+      showOverlay('Đang xóa...', `${ids.length} dòng`);
+      if (state.tab.kind === 'mail') await supabase.from('mails').delete().in('id', ids.map(Number));
+      else if (state.tab.kind === 'code') await supabase.from('access_codes').delete().in('code', ids);
+      else await supabase.from('mail_errors').delete().in('id', ids.map(Number));
       state.selectedIds.clear();
+      state.selStart = null;
+      state.selEnd = null;
+      showOverlay('Hoàn thành', `Đã xóa ${ids.length} dòng`, true);
+      hideOverlay(700);
       reloadCurrentTab();
-    };
-
-    window.saveDirty = async () => {
-      if (state.dirty.size === 0) return;
-      const btn = document.getElementById('btnSave');
-      btn.disabled = true;
-      try {
-        for (const item of state.dirty.values()) {
-          const { error } = await supabase.from(item.table).update(item.patch).eq(item.pkCol, item.pkVal);
-          if (error) throw error;
-        }
-        state.dirty.clear();
-        updateDirtyUI();
-        await reloadCurrentTab();
-      } catch (e) {
-        alert('Lỗi lưu dữ liệu: ' + e.message);
-      } finally {
-        btn.disabled = false;
-      }
     };
 
     window.addSingleRow = async () => {
       if (state.tab.kind === 'mail') {
-        const email = (prompt('Nhập email:') || '').trim().toLowerCase();
+        const email = (prompt('Email:') || '').trim().toLowerCase();
         if (!email) return;
-        const password = (prompt('Nhập mật khẩu (có thể bỏ trống):') || '').trim();
-        const { error } = await supabase.from('mails').insert({ pool: state.tab.id, email, password });
-        if (error) return alert(error.message);
+        const password = (prompt('Pass:') || '').trim();
+        await supabase.from('mails').insert({ pool: state.tab.id, email, password });
       } else if (state.tab.kind === 'code') {
-        const code = (prompt('Nhập mã 4 ký tự (gồm số & ký tự đặc biệt, VD: @3N@, 12#4):') || '').trim().toUpperCase();
+        const code = (prompt('Mã 4 ký tự:') || '').trim();
         if (!code) return;
-        if (code.length !== 4) alert('Lưu ý: Mã này đang không đúng 4 ký tự.');
         const zalo = state.tab.role === 'vv' ? (prompt('Tên Zalo:') || '').trim() : '';
-        const { error } = await supabase.from('access_codes').insert({ code, role: state.tab.role, zalo });
-        if (error) return alert(error.message);
+        await supabase.from('access_codes').insert({ code, role: state.tab.role, zalo });
       }
       reloadCurrentTab();
     };
 
+    window.handleFileImport = async (input) => {
+      const file = input.files[0];
+      if (!file) return;
+      const text = await file.text();
+      input.value = '';
+      state.pasteMode = 'both';
+      document.getElementById('pasteArea').value = text;
+      await submitPaste();
+    };
+
     window.openPasteModal = (mode) => {
       state.pasteMode = mode;
-      const area = document.getElementById('pasteArea');
       const title = document.getElementById('pasteTitle');
       const hint = document.getElementById('pasteHint');
+      const area = document.getElementById('pasteArea');
       if (mode === 'both') {
-        title.textContent = `Dán cả Mail & Pass vào ${state.tab.label}`;
-        hint.innerHTML = 'Chế độ <b>Dán cả Mail &amp; Pass</b>: mỗi dòng <code>email|matkhau</code> hoặc copy thẳng 2 cột từ Sheet/Excel.';
-        area.placeholder = 'email1@gmail.com|matkhau1\nemail2@gmail.com|matkhau2';
+        title.textContent = `Dán cả Mail & Pass (${state.tab.label})`;
+        hint.textContent = 'Mỗi dòng: email|pass hoặc copy 2 cột từ Sheet.';
       } else if (mode === 'mail') {
-        title.textContent = `Chỉ dán Mail vào ${state.tab.label}`;
-        hint.innerHTML = 'Chế độ <b>Chỉ dán Mail</b>: mỗi dòng 1 email (mật khẩu sẽ để trống để điền sau).';
-        area.placeholder = 'email1@gmail.com\nemail2@gmail.com';
+        title.textContent = `Chỉ dán Mail (${state.tab.label})`;
+        hint.textContent = 'Mỗi dòng 1 email.';
       } else if (mode === 'pass') {
-        const selCount = state.selectedIds.size;
-        title.textContent = `Chỉ dán Pass cho ${selCount > 0 ? selCount + ' dòng đang chọn' : 'các dòng trên trang hiện tại'}`;
-        hint.innerHTML = 'Chế độ <b>Chỉ dán Pass</b>: mỗi dòng 1 mật khẩu, hệ thống gán lần lượt vào cột Mật khẩu của các dòng đang chọn (hoặc từ dòng đầu trang).';
-        area.placeholder = 'matkhau1\nmatkhau2';
+        title.textContent = `Chỉ dán Pass (${state.tab.label})`;
+        hint.textContent = 'Gán lần lượt vào các dòng đang bôi đen.';
       } else {
-        title.textContent = `Dán mã 4 ký tự vào ${state.tab.label}`;
-        hint.innerHTML = state.tab.role === 'vv'
-          ? 'Mỗi dòng: <code>MA|TenZalo|TenThreads</code> (mã 4 ký tự gồm số &amp; ký tự đặc biệt).'
-          : 'Mỗi dòng: <code>MA|TenThreads</code> (mã 4 ký tự gồm số &amp; ký tự đặc biệt, không dùng Zalo).';
-        area.placeholder = state.tab.role === 'vv' ? '@3N@|Zalo A|Threads A\n12#4|Zalo B' : '@3N@|Threads A\n12#4';
+        title.textContent = `Dán mã (${state.tab.label})`;
+        hint.textContent = state.tab.role === 'vv' ? 'MA|Zalo|Threads' : 'MA|Threads';
       }
       area.value = '';
       document.getElementById('pasteMsg').className = 'msg';
@@ -656,52 +843,44 @@
     window.submitPaste = async () => {
       const lines = document.getElementById('pasteArea').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       if (!lines.length) return showMsg('pasteMsg', false, 'Chưa có dữ liệu.');
-      const btn = document.getElementById('btnDoPaste');
-      btn.disabled = true;
+      showOverlay('Đang nạp...', `${lines.length} dòng`);
       try {
         if (state.pasteMode === 'both') {
-          const rows = lines.map(line => {
-            const parts = line.split(/[|\t,;]/).map(s => s.trim());
-            return { pool: state.tab.id, email: (parts[0] || '').toLowerCase(), password: parts[1] || '' };
+          const rows = lines.map(l => {
+            const p = l.split(/[|\t,;]/).map(s => s.trim());
+            return { pool: state.tab.id, email: (p[0] || '').toLowerCase(), password: p[1] || '' };
           }).filter(r => r.email && r.email.includes('@'));
           const { error } = await supabase.from('mails').upsert(rows, { onConflict: 'pool,email', ignoreDuplicates: true });
           if (error) throw error;
-          showMsg('pasteMsg', true, `Đã nạp ${rows.length} dòng (Mail & Pass).`);
         } else if (state.pasteMode === 'mail') {
-          const rows = lines.map(line => ({ pool: state.tab.id, email: line.split(/[|\t,;]/)[0].trim().toLowerCase(), password: '' }))
+          const rows = lines.map(l => ({ pool: state.tab.id, email: l.split(/[|\t,;]/)[0].trim().toLowerCase(), password: '' }))
             .filter(r => r.email && r.email.includes('@'));
           const { error } = await supabase.from('mails').upsert(rows, { onConflict: 'pool,email', ignoreDuplicates: true });
           if (error) throw error;
-          showMsg('pasteMsg', true, `Đã nạp ${rows.length} mail (pass để trống).`);
         } else if (state.pasteMode === 'pass') {
-          const targets = state.selectedIds.size > 0
-            ? state.rows.filter(r => state.selectedIds.has(String(r.id)))
-            : state.rows;
-          const n = Math.min(targets.length, lines.length);
-          for (let i = 0; i < n; i++) {
+          const b = getSelectionBounds();
+          const targets = b ? state.rows.slice(b.r1, b.r2 + 1) : state.rows;
+          for (let i = 0; i < Math.min(targets.length, lines.length); i++) {
             const { error } = await supabase.from('mails').update({ password: lines[i] }).eq('id', targets[i].id);
             if (error) throw error;
           }
-          showMsg('pasteMsg', true, `Đã cập nhật mật khẩu cho ${n} dòng.`);
         } else {
-          let warnLen = 0;
-          const rows = lines.map(line => {
-            const parts = line.split(/[|\t,;]/).map(s => s.trim());
-            const code = (parts[0] || '').toUpperCase();
-            if (code.length !== 4) warnLen++;
+          const rows = lines.map(l => {
+            const p = l.split(/[|\t,;]/).map(s => s.trim());
             return state.tab.role === 'vv'
-              ? { code, role: 'vv', zalo: parts[1] || '', thread_name: parts[2] || '' }
-              : { code, role: '24h', zalo: '', thread_name: parts[1] || '' };
+              ? { code: p[0], role: 'vv', zalo: p[1] || '', thread_name: p[2] || '' }
+              : { code: p[0], role: '24h', zalo: '', thread_name: p[1] || '' };
           }).filter(r => r.code);
           const { error } = await supabase.from('access_codes').upsert(rows, { onConflict: 'code' });
           if (error) throw error;
-          showMsg('pasteMsg', true, `Đã nạp ${rows.length} mã.${warnLen ? ` (Lưu ý: ${warnLen} mã khác 4 ký tự)` : ''}`);
         }
+        closePasteModal();
+        showOverlay('Hoàn thành', `Đã nạp ${lines.length} dòng`, true);
+        hideOverlay(900);
         await reloadCurrentTab();
       } catch (e) {
+        hideOverlay();
         showMsg('pasteMsg', false, e.message);
-      } finally {
-        btn.disabled = false;
       }
     };
 
@@ -714,10 +893,6 @@
       a.download = `${state.tab.id}_page${state.page + 1}.csv`;
       a.click();
     };
-
-    window.addEventListener('beforeunload', (e) => {
-      if (state.dirty.size > 0) { e.preventDefault(); e.returnValue = ''; }
-    });
   </script>
 </body>
 </html>
